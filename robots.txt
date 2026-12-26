@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://liuhuanxi-oss.github.io/payroute-checker/sitemap.xml

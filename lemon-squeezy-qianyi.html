@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lemon Squeezy 迁移指南：中国大陆开发者能迁去哪 | PayRoute Checker</title>
+<meta name="description" content="Lemon Squeezy 据报道 2027-03-31 停运，Stripe Managed Payments 不含大陆。逐家核对 Paddle、Creem、Dodo、Waffo、Polar 大陆资格与官方费率（2026-12-26）。">
+<link rel="canonical" href="https://liuhuanxi-oss.github.io/payroute-checker/lemon-squeezy-qianyi.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Lemon Squeezy 迁移指南：中国大陆开发者能迁去哪 | PayRoute Checker">
+<meta property="og:description" content="Lemon Squeezy 据报道 2027-03-31 停运，Stripe Managed Payments 不含大陆。逐家核对 Paddle、Creem、Dodo、Waffo、Polar 大陆资格与官方费率（2026-12-26）。">
+<meta property="og:url" content="https://liuhuanxi-oss.github.io/payroute-checker/lemon-squeezy-qianyi.html">
+<meta name="twitter:card" content="summary">
+<style>
+:root{--blue:#0b4fd6;--blue2:#2f7bff;--ink:#0a1f44;--muted:#5a6b8c;--bg:#f5f8ff;--line:#dbe6fb;--radius:16px}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);line-height:1.7}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.top{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:960px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:24px}
+.logo{font-size:20px;font-weight:800;color:var(--ink)}.logo span{color:var(--blue)}
+.nav{margin-left:auto;display:flex;gap:20px;font-size:15px}.nav a{color:var(--ink)}
+.hero{background:linear-gradient(135deg,#041c4d 0%,#073a9e 55%,#0b4fd6 100%);color:#fff}
+.hero-in{max-width:960px;margin:auto;padding:60px 20px 52px}
+.hero h1{font-size:clamp(28px,4.6vw,44px);line-height:1.2;margin:0 0 14px;font-weight:800;letter-spacing:-.5px}
+.hero p{font-size:17px;opacity:.92;max-width:720px;margin:0}
+.wrap{max-width:960px;margin:auto;padding:44px 20px 64px}
+h2{font-size:25px;margin:40px 0 10px}h3{font-size:18px;margin:26px 0 6px}
+p,li{font-size:16px}.muted{color:var(--muted);font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:24px 26px;margin:18px 0;box-shadow:0 8px 30px rgba(11,79,214,.07)}
+.cta{display:inline-block;background:linear-gradient(90deg,var(--blue),var(--blue2));color:#fff;font-weight:700;padding:14px 28px;border-radius:12px;margin:10px 12px 0 0}
+.cta:hover{text-decoration:none;filter:brightness(1.07)}
+.cta.ghost{background:#fff;color:var(--blue);border:1px solid var(--line)}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:#fff}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th,td{padding:13px 15px;text-align:left;font-size:14px;border-bottom:1px solid var(--line)}
+th{background:#eef4ff;color:#073a9e;font-size:13px}
+tr:hover td{background:#f7faff}
+.pill{display:inline-block;background:#e8f0ff;color:#073a9e;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700}
+.warn{color:#b26a00}
+footer{background:#041c4d;color:#c9dbff;padding:38px 20px;font-size:13px}
+footer .in{max-width:960px;margin:auto}footer a{color:#fff}
+@media(max-width:640px){.nav a:not(.gh){display:none}}
+</style></head><body>
+<header class="top"><div class="top-in">
+<a class="logo" href="./">Pay<span>Route</span> Checker</a>
+<nav class="nav"><a href="./">Checker</a><a href="lemon-squeezy-alternatives.html">Lemon alternatives</a><a href="mor-vs-stripe.html">MoR vs Stripe</a><a class="gh" href="https://github.com/liuhuanxi-oss/payroute-checker">GitHub</a></nav>
+</div></header>
+<section class="hero"><div class="hero-in"><h1>Lemon Squeezy 迁移：中国开发者指南</h1><p>官方迁移路径不含中国大陆。这篇按各家官方页面逐条核对大陆资格、费率与 license key 支持，帮你选对下一站。</p></div></section>
+<main class="wrap">
+<p>Lemon Squeezy 据报道将于 <b>2027-03-31</b> 停止处理，官方迁移路径是 Stripe Managed Payments，但只覆盖 <b>39 个卖家国家</b>，中国大陆不在支持名单内。大陆开发者要迁去哪，这篇按各家官方页面逐条核对资格与费率（核查日期 2026-12-26），不引用二手对比。</p>
+<h2>大陆主体逐家结论</h2>
+<div class="tblwrap"><table>
+<tr><th>路线</th><th>大陆资格（官方口径）</th><th>费率</th><th>License key</th><th>备注</th></tr>
+<tr><td><b>Stripe Managed Payments</b></td><td class="warn">不在 39 国支持名单</td><td>3.5% + 标准处理费（美国例 2.9% + $0.30）</td><td>官方未注明原生支持</td><td>港/新主体可走；PayPal 订阅仅限欧洲卖家</td></tr>
+<tr><td><b>Paddle</b></td><td>不在 28 项 unsupported 名单，原则上可注册</td><td>5% + $0.50 全包，无国际卡/PayPal/订阅附加费</td><td>无原生，webhook 自发</td><td>订阅迁移免费；大陆具体打款路径官方页未注明；低于 $10 产品需定制价</td></tr>
+<tr><td><b>Polar</b></td><td class="warn">payout 名单无大陆（有港澳台）</td><td>Starter 5% + $0.50，国际卡 +1.5%</td><td>支持，有官方 Lemon 迁移文档</td><td>大陆买家能买、大陆卖家收不到款；不支持 PayPal</td></tr>
+<tr><td><b>Creem</b></td><td>143 国名单含中国</td><td>3.9% + $0.40，无国际卡费</td><td>支持</td><td>个人走支付宝（单笔 5 万、年 30–60 万 CNY），公司走本地银行；payout 银行 7 美元/欧元或 1% 取高</td></tr>
+<tr><td><b>Dodo Payments</b></td><td>177 国名单含中国（按证件签发国判定）</td><td>4% + $0.40，国际 +1.5%、订阅 +0.5%</td><td>支持</td><td>官方文档称 PayPal 新交易暂时停用</td></tr>
+<tr><td><b>Waffo Pancake</b></td><td>payout 覆盖大陆（银行卡/支付宝）</td><td>卡/钱包 3.9% + $0.50；微信/支付宝 3.9% 无固定费、仅一次性</td><td>无原生，webhook 自发</td><td>支付宝单笔 5 万、年 30 万 CNY 上限；payout 费 1% 最低 $10；暂不支持 PayPal</td></tr>
+<tr><td><b>万里汇 WorldFirst</b></td><td>个人开发者可注册</td><td>开发者档提现 0.7% 封顶、0 汇损、0 开户/入账/管理费（官网指南）</td><td>—</td><td>这是回款结汇腿，不是收单/MoR；覆盖应用商店与广告变现，平台代申报结汇、不占个人 5 万美元额度（官网指南口径）</td></tr>
+<tr><td><b>支付宝直付通 / 微信收付通</b></td><td>大陆主体路线</td><td>类目相关，官方无单一公开费率</td><td>—</td><td>面向国内人民币客户，与出海路线互补</td></tr>
+</table></div>
+<p class="muted">来源：各家官方定价/资格页，2026-12-26 核查；完整数据与来源链接见 GitHub 上的 providers.json。</p>
+<h2>迁移要点</h2>
+<ul>
+<li><b>PayPal 订阅迁不了</b>：MoR 之间一般无法迁移存量 PayPal 订阅，提前邮件老用户重新订阅，别等停运通知。</li>
+<li><b>License key 先确认</b>：原生支持的只有 Polar（大陆收不到款）、Creem、Dodo；选 Paddle/Waffo 要自己用 webhook 发码。</li>
+<li><b>先验 payout 再迁产品</b>：注册成功不等于能收款，先小额提现验证到账路径和额度（支付宝年上限等）。</li>
+<li><b>回款结汇单独规划</b>：应用商店/广告收入走万里汇这类回款腿，与收单路线是两件事。</li>
+</ul>
+<div class="card"><h3 style="margin-top:0">六个问题，排出你的路线</h3>
+<p>输入主体、产品形态、收费方式、是否要 MoR 和 license key，检测器给出排序推荐、排除理由和迁移清单。</p>
+<a class="cta" href="./">开始检测</a><a class="cta ghost" href="https://github.com/liuhuanxi-oss/payroute-checker">GitHub 开源规则引擎</a></div>
+</main>
+<footer><div class="in">
+<p>PayRoute Checker is a neutral, open-source comparison tool. Not financial, tax or legal advice. Fees and eligibility checked against official provider pages on 2026-12-26; always confirm on the official page before deciding.</p>
+<p><a href="./">Route checker</a> · <a href="lemon-squeezy-alternatives.html">Lemon Squeezy alternatives</a> · <a href="lemon-squeezy-qianyi.html">Lemon Squeezy 迁移指南（中文）</a> · <a href="mor-vs-stripe.html">MoR vs Stripe Managed Payments</a> · <a href="https://github.com/liuhuanxi-oss/payroute-checker">GitHub</a></p>
+</div></footer></body></html>
