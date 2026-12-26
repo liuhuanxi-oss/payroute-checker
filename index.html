@@ -1,17 +1,81 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PayRoute Checker / 收款路线检测器</title>
-<style>body{font-family:system-ui,sans-serif;margin:0;padding:16px;max-width:860px;margin:auto;line-height:1.5}
-label{display:block;margin:12px 0 4px;font-weight:600}select,input{width:100%;padding:10px;font-size:16px;box-sizing:border-box}
-button{padding:12px 20px;font-size:16px;margin:16px 8px 16px 0;cursor:pointer}
-.card{border:1px solid #ccc;border-radius:10px;padding:14px;margin:12px 0}.ex{opacity:.65}
-.score{float:right;font-weight:700}.warn{color:#b26a00}.small{font-size:.85em;color:#555}
-@media(prefers-color-scheme:dark){body{background:#111;color:#eee}.card{border-color:#444}.small{color:#aaa}}</style></head>
-<body><button id="lang" style="float:right">中文</button>
-<h1 data-en="Payment Route Checker" data-zh="中立收款路线检测器"></h1>
-<p class="small" data-en="Neutral comparison of checkout, MoR and payout routes. Data checked 2026-12-26; unverified fields are marked. Not financial or legal advice." data-zh="中立对比收单、MoR 与回款结汇路线。数据核查于 2026-12-26，未核实项已标注。非财务或法律意见。"></p>
-<form id="f">
-<label data-en="Entity country" data-zh="主体所在国家/地区"></label>
+<meta name="description" content="Neutral payment route checker for indie developers: MoR, checkout, payout and domestic China routes ranked with reasons. Official fees checked 2026-12-26.">
+<style>
+:root{--blue:#0b4fd6;--blue2:#073a9e;--ink:#0a1f44;--muted:#5a6b8c;--bg:#f5f8ff;--card:#fff;--line:#dbe6fb;--ok:#0a8a5f;--warn:#b26a00;--radius:16px}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+a{color:var(--blue);text-decoration:none}
+.top{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:10}
+.top-in{max-width:1120px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:28px}
+.logo{font-size:21px;font-weight:800;color:var(--ink)}.logo span{color:var(--blue)}
+.nav{margin-left:auto;display:flex;gap:22px;align-items:center;font-size:15px}
+.nav a{color:var(--ink)}
+#lang{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font-size:14px}
+.hero{background:linear-gradient(135deg,#062a6e 0%,#0b4fd6 55%,#2f7bff 100%);color:#fff}
+.hero-in{max-width:1120px;margin:auto;padding:72px 20px 64px}
+.hero h1{font-size:clamp(32px,5.4vw,54px);line-height:1.15;margin:0 0 16px;font-weight:800;letter-spacing:-.5px}
+.hero p{font-size:clamp(16px,2.2vw,20px);opacity:.92;max-width:720px;margin:0 0 32px}
+.trust{display:flex;flex-wrap:wrap;gap:14px}
+.trust div{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:14px 20px;min-width:150px}
+.trust b{display:block;font-size:24px}.trust span{font-size:13px;opacity:.9}
+.wrap{max-width:1120px;margin:auto;padding:48px 20px}
+h2.sec{font-size:clamp(24px,3.4vw,34px);margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 28px}
+.grid{display:grid;grid-template-columns:400px 1fr;gap:24px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.nav a:not(.gh){display:none}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px;box-shadow:0 8px 30px rgba(11,79,214,.07)}
+label{display:block;margin:16px 0 6px;font-weight:600;font-size:14px}
+label.chk{font-weight:500;display:flex;gap:9px;align-items:center;cursor:pointer}
+select,input[type=number]{width:100%;padding:12px 14px;font-size:15px;border:1px solid var(--line);border-radius:10px;background:#fbfdff;color:var(--ink)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue)}
+.btn{width:100%;margin-top:22px;padding:15px;font-size:17px;font-weight:700;color:#fff;background:linear-gradient(90deg,var(--blue),#2f7bff);border:0;border-radius:12px;cursor:pointer}
+.btn:hover{filter:brightness(1.07)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin:0 0 16px;box-shadow:0 6px 24px rgba(11,79,214,.06)}
+.card.top1{border:2px solid var(--blue)}
+.card.ex{opacity:.62;box-shadow:none}
+.badge{display:inline-block;background:#e8f0ff;color:var(--blue2);border-radius:999px;padding:2px 11px;font-size:12px;font-weight:700;margin-left:8px;vertical-align:2px}
+.score{float:right;background:var(--blue);color:#fff;font-weight:800;border-radius:10px;padding:4px 12px;font-size:15px}
+.card h3{margin:0 0 6px;font-size:19px}
+.card ul{margin:8px 0 0;padding-left:20px}.card li{margin:4px 0}
+.warn{color:var(--warn)}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:0 8px 30px rgba(11,79,214,.07)}
+th,td{padding:14px 16px;text-align:left;font-size:14px;border-bottom:1px solid var(--line)}
+th{background:#eef4ff;font-size:13px;color:var(--blue2)}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius)}
+.faq details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:12px}
+.faq summary{font-weight:700;cursor:pointer}
+footer{background:#062a6e;color:#c9dbff;padding:40px 20px;font-size:13px}
+footer .in{max-width:1120px;margin:auto}
+.empty{color:var(--muted);text-align:center;padding:44px 20px}
+</style></head><body>
+<header class="top"><div class="top-in">
+<div class="logo">Pay<span>Route</span> Checker</div>
+<nav class="nav">
+<a href="#checker" data-en="Checker" data-zh="路线检测"></a>
+<a href="#compare" data-en="Compare routes" data-zh="路线对比"></a>
+<a href="#faq" data-en="FAQ" data-zh="常见问题"></a>
+<a class="gh" href="https://github.com/liuhuanxi-oss/payroute-checker">GitHub</a>
+<button id="lang">中文</button>
+</nav></div></header>
+
+<section class="hero"><div class="hero-in">
+<h1 data-en="Which payment route actually fits your product?" data-zh="你的产品，到底该走哪条收款路线？"></h1>
+<p data-en="A neutral checker for indie developers and small teams: merchant-of-record platforms, checkout, payout & FX legs, and domestic China routes — ranked with reasons, exclusions and a migration checklist." data-zh="为独立开发者和小团队做的中立检测器：MoR 平台、收单、回款结汇、国内收款路线，一次排清——推荐理由、排除原因、迁移清单全给你。"></p>
+<div class="trust">
+<div><b>9</b><span data-en="routes compared" data-zh="条路线横向对比"></span></div>
+<div><b>2026-12-26</b><span data-en="official fees last checked" data-zh="官方费率核查日期"></span></div>
+<div><b data-en="Neutral" data-zh="中立"></b><span data-en="no route sold here" data-zh="不卖任何一条路线"></span></div>
+<div><b data-en="Open" data-zh="开源"></b><span data-en="rules engine on GitHub" data-zh="规则引擎 GitHub 公开"></span></div>
+</div></div></section>
+
+<main class="wrap">
+<section id="checker">
+<h2 class="sec" data-en="Check your route" data-zh="检测你的路线"></h2>
+<p class="sub" data-en="Answer six questions. Unverified fields are marked, never guessed." data-zh="回答六个问题。未核实项明确标注，绝不猜测填充。"></p>
+<div class="grid">
+<form class="panel" id="f">
+<label data-en="Entity country / region" data-zh="主体所在国家/地区"></label>
 <select id="entityCountry"><option>CN</option><option>HK</option><option>SG</option><option>US</option><option>IN</option><option>JP</option><option>GB</option><option>DE</option></select>
 <label data-en="Target market" data-zh="目标市场"></label>
 <select id="targetMarket"><option value="global" data-en="Global customers" data-zh="全球客户"></option><option value="domestic-cn" data-en="Domestic China (RMB)" data-zh="国内人民币客户"></option></select>
@@ -19,15 +83,42 @@ button{padding:12px 20px;font-size:16px;margin:16px 8px 16px 0;cursor:pointer}
 <select id="productType"><option value="saas">SaaS</option><option value="digital" data-en="Digital product" data-zh="数字产品"></option><option value="app">App</option><option value="game" data-en="Game" data-zh="游戏"></option></select>
 <label data-en="Charging model" data-zh="收费方式"></label>
 <select id="charging"><option value="subscription" data-en="Subscription" data-zh="订阅"></option><option value="one-time" data-en="One-time" data-zh="一次性"></option><option value="usage" data-en="Usage-based" data-zh="按量计费"></option></select>
-<label><input type="checkbox" id="needsMoR" style="width:auto"> <span data-en="Need merchant of record (tax handled)" data-zh="需要 MoR（代管全球税务）"></span></label>
-<label><input type="checkbox" id="needsLicenseKeys" style="width:auto"> <span data-en="Need license keys / digital delivery" data-zh="需要 license key / 数字交付"></span></label>
-<label><input type="checkbox" id="hasPayPalSubs" style="width:auto"> <span data-en="Have existing PayPal subscriptions" data-zh="已有 PayPal 订阅用户"></span></label>
+<label class="chk"><input type="checkbox" id="needsMoR"><span data-en="Need merchant of record (global tax handled)" data-zh="需要 MoR（代管全球税务）"></span></label>
+<label class="chk"><input type="checkbox" id="needsLicenseKeys"><span data-en="Need license keys / digital delivery" data-zh="需要 license key / 数字交付"></span></label>
+<label class="chk"><input type="checkbox" id="hasPayPalSubs"><span data-en="Have existing PayPal subscriptions" data-zh="已有 PayPal 订阅用户"></span></label>
 <label data-en="Monthly volume (USD)" data-zh="月流水（美元）"></label>
 <input type="number" id="monthlyVolumeUSD" value="3000" min="0">
 <label data-en="Current provider" data-zh="当前收款平台"></label>
-<select id="currentProvider"><option value="" data-en="None / new" data-zh="无 / 新产品"></option><option value="lemon-squeezy">Lemon Squeezy</option><option value="other" data-en="Other" data-zh="其他"></option></select>
-<button type="submit" data-en="Check my route" data-zh="检测我的路线"></button>
-</form><div id="out"></div>
+<select id="currentProvider"><option value="" data-en="None / new product" data-zh="无 / 新产品"></option><option value="lemon-squeezy">Lemon Squeezy</option><option value="other" data-en="Other" data-zh="其他"></option></select>
+<button class="btn" type="submit" data-en="Check my route" data-zh="检测我的路线"></button>
+</form>
+<div id="out"><div class="panel empty" data-en="Your ranked routes will appear here." data-zh="检测结果会显示在这里。"></div></div>
+</div></section>
+
+<section id="compare" style="margin-top:64px">
+<h2 class="sec" data-en="All routes at a glance" data-zh="九条路线一览"></h2>
+<p class="sub" data-en="Fees from official pricing pages, checked 2026-12-26. Null means the official page does not publish a single rate." data-zh="费率取自各家官方定价页，核查于 2026-12-26。空缺表示官方未公布单一费率。"></p>
+<div class="tblwrap"><table id="tbl"></table></div>
+</section>
+
+<section id="faq" class="faq" style="margin-top:64px">
+<h2 class="sec" data-en="FAQ" data-zh="常见问题"></h2><p class="sub"></p>
+<details><summary data-en="Why neutral? What do you sell?" data-zh="为什么中立？你卖什么？"></summary>
+<p data-en="This checker sells nothing and collects no payments. It ranks routes by fit. If a route needs hands-on onboarding help, that is a separate conversation." data-zh="这个检测器不卖路线、不碰资金，只按适配度排序。需要人工陪跑接入的，另行沟通。"></p></details>
+<details><summary data-en="Lemon Squeezy is shutting down. What moves?" data-zh="Lemon Squeezy 要停运，什么能迁？"></summary>
+<p data-en="Processing reportedly stops 2027-03-31. Card subscriptions can move on some routes; PayPal subscriptions generally cannot and must be re-acquired. License keys need a route that supports them natively or your own issuance via webhooks." data-zh="据报道 2027-03-31 停止处理。银行卡订阅部分路线可迁；PayPal 订阅一般迁不了，要重新获客。License key 要选原生支持的路线，或用 webhook 自行发码。"></p></details>
+<details><summary data-en="Can a mainland China entity use these?" data-zh="中国大陆主体能用吗？"></summary>
+<p data-en="It depends on the route: some MoR platforms list mainland China, some exclude it from payout, and domestic routes need a mainland entity. The checker marks eligibility per route from official lists." data-zh="看路线：有的 MoR 名单含大陆，有的 payout 排除大陆，国内路线需要大陆主体。检测器按各家官方名单逐条标注资格。"></p></details>
+<details><summary data-en="How fresh is the data?" data-zh="数据多久更新？"></summary>
+<p data-en="Fees and eligibility were checked against official pages on 2026-12-26. The rules engine and dataset are open on GitHub — corrections via issues and pull requests are welcome." data-zh="费率与资格于 2026-12-26 对照官方页核查。规则引擎和数据集在 GitHub 开源，欢迎提 issue 和 PR 纠错。"></p></details>
+</section>
+</main>
+
+<footer><div class="in">
+<p data-en="PayRoute Checker is an open-source comparison tool. Not financial, tax or legal advice. Fees and eligibility change — always confirm on the provider's official page before deciding. Data checked 2026-12-26." data-zh="PayRoute Checker 是开源对比工具，非财务、税务或法律意见。费率与资格会变动，决策前请以各平台官方页为准。数据核查于 2026-12-26。"></p>
+<p><a style="color:#fff" href="https://github.com/liuhuanxi-oss/payroute-checker">github.com/liuhuanxi-oss/payroute-checker</a></p>
+</div></footer>
+
 <script>/* Neutral payment-route checker engine. Pure JS, no dependencies.
    Works in Node (require) and browser (window.PayRouteEngine).
    Data lives in providers.json; pass parsed data in. */
@@ -132,26 +223,33 @@ button{padding:12px 20px;font-size:16px;margin:16px 8px 16px 0;cursor:pointer}
 });
 </script>
 <script>
-var DATA={"checkedAt":"2026-12-26","note":"Fees/eligibility verified on official provider pages on 2026-12-26 unless marked unverified. null = official page does not state it; never guess. Confirm on the official pricing page before deciding.","providers":[{"charging":["subscription","one-time"],"feeFixedUSD":null,"feeNote":"Managed Payments fee 3.5% per transaction on top of standard Stripe processing (varies by seller country/method; US example 2.9% + $0.30), no separate fixed Managed Payments fee. Subscription Billing +0.7% pay-as-you-go may apply. PayPal subscriptions supported only for European sellers. Lemon migration promo: official Stripe pages do not state one (checked 2026-12-26).","feePercent":3.5,"id":"stripe-managed-payments","leg":"checkout","lemonMigration":"Official successor path exists; license-key native support not stated on official Managed Payments pages (checked 2026-12-26).","licenseKeys":false,"mor":true,"name":"Stripe Managed Payments","paypalSubscriptions":true,"productTypes":["saas","digital"],"sellerCountries":{"mode":"allowlist-39","knownIncluded":["US","AU","HK","SG"],"knownExcluded":["CN"],"note":"39 countries (official changelog 2026-04-22). HK/SG confirmed via regional pricing pages. CN is not listed among supported business locations on the official eligibility page (checked 2026-12-26)."},"sources":["https://stripe.com/managed-payments/pricing","https://support.stripe.com/questions/stripe-managed-payments-pricing-and-payment-methods","https://docs.stripe.com/payments/managed-payments/eligibility#supported-business-locations","https://docs.stripe.com/payments/managed-payments/changelog"],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time"],"feeFixedUSD":0.5,"feeNote":"5% + $0.50 per Checkout transaction, all-inclusive: no extra fee for international cards, PayPal, or subscriptions (official pricing). Products under $10 need bespoke pricing.","feePercent":5.0,"id":"paddle","leg":"checkout","lemonMigration":"Subscription migration included at no extra cost (official pricing); existing PayPal subscriptions generally cannot migrate between MoRs. No native license keys — issue via webhooks.","licenseKeys":false,"mor":true,"name":"Paddle","paypalSubscriptions":true,"productTypes":["saas","digital"],"sellerCountries":{"mode":"most-except-unsupported-list","knownIncluded":["CN"],"knownExcluded":[],"note":"Official unsupported list has 28 entries; China is not on it, so CN sellers can register in principle. Exact CN payout path not stated on that page; extra compliance info may be required (checked 2026-12-26)."},"sources":["https://www.paddle.com/pricing","https://www.paddle.com/help/legal/sanctions/which-countries-are-supported-by-paddle","https://www.paddle.com/compare/lemon-squeezy"],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0.5,"feeNote":"Starter free: 5% + $0.50, +1.5% international (non-US) cards. Pro $20/mo 3.8%+$0.40; Growth $100/mo 3.6%+$0.35; Scale $400/mo 3.4%+$0.30. Payout fees passed through (Stripe). PayPal not supported, no timeline (official docs).","feePercent":5.0,"id":"polar","leg":"checkout","lemonMigration":"Official Lemon Squeezy migration docs incl. license key benefit with activation limits.","licenseKeys":true,"mor":true,"name":"Polar","paypalSubscriptions":false,"productTypes":["saas","digital"],"sellerCountries":{"mode":"payout-list","knownIncluded":["HK","IN","SG","TW"],"knownExcluded":["CN"],"note":"Official supported-countries page: payout via Stripe Connect Express to listed countries incl. Hong Kong, Macao, Taiwan, India, Singapore; China mainland not listed — CN buyers can buy, CN sellers cannot be paid out (checked 2026-12-26)."},"sources":["https://polar.sh/resources/pricing","https://polar.sh/docs/merchant-of-record/supported-countries","https://polar.sh/docs/features/checkout/payment-methods"],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0.4,"feeNote":"3.9% + $0.40 per successful transaction, no setup/monthly fees, no international card fees (official pricing). Payout: bank 7 USD/EUR or 1% whichever higher; USDC 2%. CN individuals paid via Alipay (50,000 CNY/payout, 300,000-600,000 CNY/year), CN companies via local bank.","feePercent":3.9,"id":"creem","leg":"checkout","lemonMigration":null,"licenseKeys":true,"mor":true,"name":"Creem","paypalSubscriptions":false,"productTypes":["saas","digital"],"sellerCountries":{"mode":"list-143","knownIncluded":["CN","HK","TW"],"knownExcluded":[],"note":"Official docs: merchants in 143 countries/territories incl. China, Hong Kong, Macao, Taiwan (checked 2026-12-26)."},"sources":["https://www.creem.io/pricing","https://docs.creem.io/merchant-of-record/supported-countries","https://docs.creem.io/merchant-of-record/finance/payouts"],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0.4,"feeNote":"Standard 4% + $0.40 US domestic cards/wallets; +1.5% international, +0.5% subscriptions/usage, PayPal +3% on pricing page BUT official docs say PayPal temporarily unavailable for new transactions (checked 2026-12-26). Payout free, $5 under $1,000.","feePercent":4.0,"id":"dodo-payments","leg":"checkout","lemonMigration":null,"licenseKeys":true,"mor":true,"name":"Dodo Payments","paypalSubscriptions":false,"productTypes":["saas","digital"],"sellerCountries":{"mode":"list-177-by-id-country","knownIncluded":["CN","HK","TW","SG"],"knownExcluded":[],"note":"Official docs: 177 accepted countries/territories incl. China; eligibility by government-ID issuing country (directors/beneficial owners for entities), payouts only to listed countries (checked 2026-12-26)."},"sources":["https://dodopayments.com/pricing","https://docs.dodopayments.com/miscellaneous/accepted-countries-and-territories","https://docs.dodopayments.com/features/payment-methods"],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0.5,"feeNote":"Cards/digital wallets 3.9% + $0.50; WeChat Pay/Alipay 3.9% no fixed fee, one-time only (not subscriptions; WeChat cap CNY 3,000 / $420 per order). Payout 1% min $10 fee, payout must exceed $10. No native license-key issuance stated — generate in your system via webhook. PayPal not supported yet (official).","feePercent":3.9,"id":"waffo-pancake","leg":"checkout","lemonMigration":null,"licenseKeys":false,"mor":true,"name":"Waffo Pancake","paypalSubscriptions":false,"productTypes":["saas","digital"],"sellerCountries":{"mode":"payout-corridors","knownIncluded":["CN","HK","US","JP","KR","SG"],"knownExcluded":[],"note":"Official payout coverage: mainland China (bank card or Alipay; Alipay 50,000 CNY/payout, 300,000 CNY/person/year), Hong Kong, US, Japan, Korea, Singapore (checked 2026-12-26)."},"sources":["https://docs.waffo.ai/mor/fees","https://docs.waffo.ai/payments/methods","https://docs.waffo.ai/merchant/payout-flow","https://docs.waffo.ai/merchant/payout-accounts"],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0,"feeNote":"Payout/FX leg, not checkout/MoR. Developer (digital entertainment) tier: withdrawal fee capped at 0.7%, can go to 0 by volume; 0 FX markup; 0 account/inbound/management fees per official guide. Personal developer registration supported; FX declaration via platform, does not consume personal USD 50k quota (official guide; confirm in account agreement).","feePercent":0.7,"id":"worldfirst","leg":"payout","lemonMigration":null,"licenseKeys":false,"mor":false,"name":"万里汇 WorldFirst","paypalSubscriptions":false,"productTypes":["app","game","saas","digital"],"sellerCountries":{"mode":"cn-developers","knownIncluded":["CN"],"knownExcluded":[],"note":"Covers app stores (App Store, Google Play, Steam) and ad monetization (AdMob, AdSense etc.) per official developer page (checked 2026-12-26)."},"sources":["https://www.worldfirst.com.cn/static/developer/","https://www.worldfirst.com.cn/static/contenthub/blog/2026-developer-overseas-payment-guide"],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time","usage"],"feeFixedUSD":null,"feeNote":"Domestic China route; fee depends on category/negotiation — official public page does not state a single rate (checked 2026-12-26), confirm with the provider/service partner.","feePercent":null,"id":"alipay-zhifutong","leg":"domestic","lemonMigration":null,"licenseKeys":false,"mor":false,"name":"支付宝直付通","paypalSubscriptions":false,"productTypes":["saas","digital","app"],"sellerCountries":{"knownExcluded":["HK","SG","US"],"knownIncluded":["CN"],"mode":"cn-entity","note":"Mainland entity route; exact applicant requirements unverified in this dataset."},"sources":[],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time","usage"],"feeFixedUSD":null,"feeNote":"Domestic China route; fee depends on category/negotiation — official public page does not state a single rate (checked 2026-12-26), confirm with the provider/service partner.","feePercent":null,"id":"wechat-shoufutong","leg":"domestic","lemonMigration":null,"licenseKeys":false,"mor":false,"name":"微信收付通","paypalSubscriptions":false,"productTypes":["saas","digital","app"],"sellerCountries":{"knownExcluded":["HK","SG","US"],"knownIncluded":["CN"],"mode":"cn-entity","note":"Mainland entity route; exact applicant requirements unverified in this dataset."},"sources":[],"verifiedAt":"2026-12-26"}]};var lang='en';
+var DATA={"checkedAt":"2026-12-26","note":"Fees/eligibility verified on official provider pages on 2026-12-26 unless marked unverified. null = official page does not state it; never guess. Confirm on the official pricing page before deciding.","providers":[{"charging":["subscription","one-time"],"feeFixedUSD":null,"feeNote":"Managed Payments fee 3.5% per transaction on top of standard Stripe processing (varies by seller country/method; US example 2.9% + $0.30), no separate fixed Managed Payments fee. Subscription Billing +0.7% pay-as-you-go may apply. PayPal subscriptions supported only for European sellers. Lemon migration promo: official Stripe pages do not state one (checked 2026-12-26).","feePercent":3.5,"id":"stripe-managed-payments","leg":"checkout","lemonMigration":"Official successor path exists; license-key native support not stated on official Managed Payments pages (checked 2026-12-26).","licenseKeys":false,"mor":true,"name":"Stripe Managed Payments","paypalSubscriptions":true,"productTypes":["saas","digital"],"sellerCountries":{"mode":"allowlist-39","knownIncluded":["US","AU","HK","SG"],"knownExcluded":["CN"],"note":"39 countries (official changelog 2026-04-22). HK/SG confirmed via regional pricing pages. CN is not listed among supported business locations on the official eligibility page (checked 2026-12-26)."},"sources":["https://stripe.com/managed-payments/pricing","https://support.stripe.com/questions/stripe-managed-payments-pricing-and-payment-methods","https://docs.stripe.com/payments/managed-payments/eligibility#supported-business-locations","https://docs.stripe.com/payments/managed-payments/changelog"],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time"],"feeFixedUSD":0.5,"feeNote":"5% + $0.50 per Checkout transaction, all-inclusive: no extra fee for international cards, PayPal, or subscriptions (official pricing). Products under $10 need bespoke pricing.","feePercent":5.0,"id":"paddle","leg":"checkout","lemonMigration":"Subscription migration included at no extra cost (official pricing); existing PayPal subscriptions generally cannot migrate between MoRs. No native license keys — issue via webhooks.","licenseKeys":false,"mor":true,"name":"Paddle","paypalSubscriptions":true,"productTypes":["saas","digital"],"sellerCountries":{"mode":"most-except-unsupported-list","knownIncluded":["CN"],"knownExcluded":[],"note":"Official unsupported list has 28 entries; China is not on it, so CN sellers can register in principle. Exact CN payout path not stated on that page; extra compliance info may be required (checked 2026-12-26)."},"sources":["https://www.paddle.com/pricing","https://www.paddle.com/help/legal/sanctions/which-countries-are-supported-by-paddle","https://www.paddle.com/compare/lemon-squeezy"],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0.5,"feeNote":"Starter free: 5% + $0.50, +1.5% international (non-US) cards. Pro $20/mo 3.8%+$0.40; Growth $100/mo 3.6%+$0.35; Scale $400/mo 3.4%+$0.30. Payout fees passed through (Stripe). PayPal not supported, no timeline (official docs).","feePercent":5.0,"id":"polar","leg":"checkout","lemonMigration":"Official Lemon Squeezy migration docs incl. license key benefit with activation limits.","licenseKeys":true,"mor":true,"name":"Polar","paypalSubscriptions":false,"productTypes":["saas","digital"],"sellerCountries":{"mode":"payout-list","knownIncluded":["HK","IN","SG","TW"],"knownExcluded":["CN"],"note":"Official supported-countries page: payout via Stripe Connect Express to listed countries incl. Hong Kong, Macao, Taiwan, India, Singapore; China mainland not listed — CN buyers can buy, CN sellers cannot be paid out (checked 2026-12-26)."},"sources":["https://polar.sh/resources/pricing","https://polar.sh/docs/merchant-of-record/supported-countries","https://polar.sh/docs/features/checkout/payment-methods"],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0.4,"feeNote":"3.9% + $0.40 per successful transaction, no setup/monthly fees, no international card fees (official pricing). Payout: bank 7 USD/EUR or 1% whichever higher; USDC 2%. CN individuals paid via Alipay (50,000 CNY/payout, 300,000-600,000 CNY/year), CN companies via local bank.","feePercent":3.9,"id":"creem","leg":"checkout","lemonMigration":null,"licenseKeys":true,"mor":true,"name":"Creem","paypalSubscriptions":false,"productTypes":["saas","digital"],"sellerCountries":{"mode":"list-143","knownIncluded":["CN","HK","TW"],"knownExcluded":[],"note":"Official docs: merchants in 143 countries/territories incl. China, Hong Kong, Macao, Taiwan (checked 2026-12-26)."},"sources":["https://www.creem.io/pricing","https://docs.creem.io/merchant-of-record/supported-countries","https://docs.creem.io/merchant-of-record/finance/payouts"],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0.4,"feeNote":"Standard 4% + $0.40 US domestic cards/wallets; +1.5% international, +0.5% subscriptions/usage, PayPal +3% on pricing page BUT official docs say PayPal temporarily unavailable for new transactions (checked 2026-12-26). Payout free, $5 under $1,000.","feePercent":4.0,"id":"dodo-payments","leg":"checkout","lemonMigration":null,"licenseKeys":true,"mor":true,"name":"Dodo Payments","paypalSubscriptions":false,"productTypes":["saas","digital"],"sellerCountries":{"mode":"list-177-by-id-country","knownIncluded":["CN","HK","TW","SG"],"knownExcluded":[],"note":"Official docs: 177 accepted countries/territories incl. China; eligibility by government-ID issuing country (directors/beneficial owners for entities), payouts only to listed countries (checked 2026-12-26)."},"sources":["https://dodopayments.com/pricing","https://docs.dodopayments.com/miscellaneous/accepted-countries-and-territories","https://docs.dodopayments.com/features/payment-methods"],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0.5,"feeNote":"Cards/digital wallets 3.9% + $0.50; WeChat Pay/Alipay 3.9% no fixed fee, one-time only (not subscriptions; WeChat cap CNY 3,000 / $420 per order). Payout 1% min $10 fee, payout must exceed $10. No native license-key issuance stated — generate in your system via webhook. PayPal not supported yet (official).","feePercent":3.9,"id":"waffo-pancake","leg":"checkout","lemonMigration":null,"licenseKeys":false,"mor":true,"name":"Waffo Pancake","paypalSubscriptions":false,"productTypes":["saas","digital"],"sellerCountries":{"mode":"payout-corridors","knownIncluded":["CN","HK","US","JP","KR","SG"],"knownExcluded":[],"note":"Official payout coverage: mainland China (bank card or Alipay; Alipay 50,000 CNY/payout, 300,000 CNY/person/year), Hong Kong, US, Japan, Korea, Singapore (checked 2026-12-26)."},"sources":["https://docs.waffo.ai/mor/fees","https://docs.waffo.ai/payments/methods","https://docs.waffo.ai/merchant/payout-flow","https://docs.waffo.ai/merchant/payout-accounts"],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0,"feeNote":"Payout/FX leg, not checkout/MoR. Developer (digital entertainment) tier: withdrawal fee capped at 0.7%, can go to 0 by volume; 0 FX markup; 0 account/inbound/management fees per official guide. Personal developer registration supported; FX declaration via platform, does not consume personal USD 50k quota (official guide; confirm in account agreement).","feePercent":0.7,"id":"worldfirst","leg":"payout","lemonMigration":null,"licenseKeys":false,"mor":false,"name":"万里汇 WorldFirst","paypalSubscriptions":false,"productTypes":["app","game","saas","digital"],"sellerCountries":{"mode":"cn-developers","knownIncluded":["CN"],"knownExcluded":[],"note":"Covers app stores (App Store, Google Play, Steam) and ad monetization (AdMob, AdSense etc.) per official developer page (checked 2026-12-26)."},"sources":["https://www.worldfirst.com.cn/static/developer/","https://www.worldfirst.com.cn/static/contenthub/blog/2026-developer-overseas-payment-guide"],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time","usage"],"feeFixedUSD":null,"feeNote":"Domestic China route; fee depends on category/negotiation — official public page does not state a single rate (checked 2026-12-26), confirm with the provider/service partner.","feePercent":null,"id":"alipay-zhifutong","leg":"domestic","lemonMigration":null,"licenseKeys":false,"mor":false,"name":"支付宝直付通","paypalSubscriptions":false,"productTypes":["saas","digital","app"],"sellerCountries":{"knownExcluded":["HK","SG","US"],"knownIncluded":["CN"],"mode":"cn-entity","note":"Mainland entity route; exact applicant requirements unverified in this dataset."},"sources":[],"verifiedAt":"2026-12-26"},{"charging":["subscription","one-time","usage"],"feeFixedUSD":null,"feeNote":"Domestic China route; fee depends on category/negotiation — official public page does not state a single rate (checked 2026-12-26), confirm with the provider/service partner.","feePercent":null,"id":"wechat-shoufutong","leg":"domestic","lemonMigration":null,"licenseKeys":false,"mor":false,"name":"微信收付通","paypalSubscriptions":false,"productTypes":["saas","digital","app"],"sellerCountries":{"knownExcluded":["HK","SG","US"],"knownIncluded":["CN"],"mode":"cn-entity","note":"Mainland entity route; exact applicant requirements unverified in this dataset."},"sources":[],"verifiedAt":"2026-12-26"}]};
+var lang='en';
 function applyLang(){document.querySelectorAll('[data-en]').forEach(function(e){e.textContent=e.dataset[lang];});
-document.getElementById('lang').textContent=lang==='en'?'中文':'EN';}
+document.getElementById('lang').textContent=lang==='en'?'中文':'EN';renderTable();}
 document.getElementById('lang').onclick=function(){lang=lang==='en'?'zh':'en';applyLang();};
-applyLang();
+function fee(p){if(p.feePercent==null)return lang==='zh'?'待核实':'Unverified';
+var s=p.feePercent+'%';if(p.feeFixedUSD)s+=' + $'+p.feeFixedUSD;return s;}
+function yn(v){if(v==null)return lang==='zh'?'待核实':'Unverified';return v?(lang==='zh'?'支持':'Yes'):(lang==='zh'?'不支持':'No');}
+function renderTable(){var zh=lang==='zh';
+var h='<tr><th>'+(zh?'路线':'Route')+'</th><th>'+(zh?'类型':'Leg')+'</th><th>'+(zh?'费率（官方）':'Fee (official)')+'</th><th>MoR</th><th>License key</th></tr>';
+DATA.providers.forEach(function(p){h+='<tr><td><b>'+p.name+'</b></td><td>'+p.leg+'</td><td>'+fee(p)+'</td><td>'+yn(p.mor)+'</td><td>'+yn(p.licenseKeys)+'</td></tr>';});
+document.getElementById('tbl').innerHTML=h;}
 document.getElementById('f').onsubmit=function(ev){ev.preventDefault();
 var v=function(id){return document.getElementById(id).value;};
 var c=function(id){return document.getElementById(id).checked;};
 var input={entityCountry:v('entityCountry'),targetMarket:v('targetMarket'),productType:v('productType'),
 charging:v('charging'),needsMoR:c('needsMoR'),needsLicenseKeys:c('needsLicenseKeys'),
-hasPayPalSubs:c('hasPayPalSubs'),monthlyVolumeUSD:+v('monthlyVolumeUSD')||0,
-currentProvider:v('currentProvider')||null};
-var r=window.PayRouteEngine.evaluate(input,DATA);
-var h='<h2>'+(lang==='zh'?'推荐排序':'Ranked routes')+'</h2>';
-r.ranked.forEach(function(x,i){h+='<div class="card"><span class="score">'+x.score+'</span><b>'+(i+1)+'. '+x.name+'</b> <span class="small">['+x.leg+']</span><ul>'
+hasPayPalSubs:c('hasPayPalSubs'),monthlyVolumeUSD:+v('monthlyVolumeUSD')||0,currentProvider:v('currentProvider')};
+var r=window.PayRouteEngine.evaluate(input,DATA);var zh=lang==='zh';var h='';
+r.ranked.forEach(function(x,i){h+='<div class="card'+(i===0?' top1':'')+'"><span class="score">'+x.score+'</span><h3>'+(i+1)+'. '+x.name+'<span class="badge">'+x.leg+'</span>'+(i===0?'<span class="badge">'+(zh?'首选':'Top pick')+'</span>':'')+'</h3><ul>'
 +x.reasons.map(function(s){return '<li>'+s+'</li>';}).join('')
-+x.warnings.map(function(s){return '<li class="warn">⚠ '+s+'</li>';}).join('')
-+'</ul><p class="small">'+x.feeNote+'</p></div>';});
-if(r.excluded.length){h+='<h2>'+(lang==='zh'?'已排除':'Excluded')+'</h2>'+r.excluded.map(function(x){
-return '<div class="card ex"><b>'+x.name+'</b><ul>'+x.exclusions.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ul></div>';}).join('');}
-h+='<h2>'+(lang==='zh'?'迁移清单':'Migration checklist')+'</h2><ol>'+r.checklist.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ol>';
-document.getElementById('out').innerHTML=h;};
++x.warnings.map(function(s){return '<li class="warn">⚠ '+s+'</li>';}).join('')+'</ul></div>';});
+if(r.checklist&&r.checklist.length){h+='<div class="card"><h3>'+(zh?'迁移清单':'Migration checklist')+'</h3><ul>'
++r.checklist.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ul></div>';}
+if(r.excluded.length){h+='<h2 class="sec" style="font-size:22px;margin:26px 0 14px">'+(zh?'已排除':'Excluded')+'</h2>'+r.excluded.map(function(x){
+return '<div class="card ex"><h3>'+x.name+'</h3><ul>'+x.exclusions.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ul></div>';}).join('');}
+document.getElementById('out').innerHTML=h||'<div class="panel empty">'+(zh?'无合格路线':'No eligible route')+'</div>';
+document.getElementById('out').scrollIntoView({behavior:'smooth',block:'start'});};
+applyLang();
 </script></body></html>
