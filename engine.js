@@ -63,7 +63,7 @@
         score += Math.max(0, 12 - p.feePercent * 2); // cheaper headline fee, small weight
         reasons.push('Headline fee ' + p.feePercent + '%' + (p.feeFixedUSD ? ' + $' + p.feeFixedUSD : '') + ' (see fee note; surcharges may apply).');
       } else {
-        warnings.push('Fee unverified in dataset (null) — confirm official rate for your category.');
+        warnings.push('Fee unverified — not published as a single official rate — confirm your category rate before applying.');
       }
       if (p.id === 'tenpay-global' && market === 'global') {
         score += 10; reasons.push('TenPay Global Checkout: Weixin Mini Program merchants accept global wallets, local real-time payments and cards; consumers need non-mainland WeChat phone numbers (official doc).');
@@ -81,8 +81,10 @@
         reasons: reasons, exclusions: exclusions, warnings: warnings, sources: p.sources };
     });
 
+    var maxScore = Math.max.apply(null, results.filter(function (r) { return r.eligible; }).map(function (r) { return r.score; }).concat([1]));
+    results.forEach(function (r) { if (r.eligible) r.score = Math.round(r.score / maxScore * 100); });
     var ranked = results.filter(function (r) { return r.eligible; })
-      .sort(function (a, b) { return b.score - a.score; });
+      .sort(function (a, b) { if (b.score !== a.score) return b.score - a.score; var fa = a.feePercent == null ? 99 : a.feePercent, fb = b.feePercent == null ? 99 : b.feePercent; return fa - fb; });
     var excluded = results.filter(function (r) { return !r.eligible; });
 
     var checklist = [];
