@@ -48,7 +48,7 @@ check('CN Mini Program global: TenPay Global ranked, fee null', () => {
   const tp = r.ranked.find(x => x.id === 'tenpay-global');
   assert.ok(tp && tp.feePercent === null);
   assert.ok(tp.reasons.some(s => s.includes('TenPay Global')));
-  assert.strictEqual(data.providers.length, 10);
+  assert.strictEqual(data.providers.length, 14);
 });
 check('WorldFirst global checkout positioning present', () => {
   const wf = data.providers.find(p => p.id === 'worldfirst');
