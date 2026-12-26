@@ -1,0 +1,60 @@
+# PayRoute Checker
+
+A neutral, open rules engine that helps indie developers and small teams pick a
+payment route: checkout / merchant-of-record (MoR) platforms, payout & FX legs
+(e.g. WorldFirst), and domestic China routes (Alipay 直付通 / WeChat 收付通) —
+ranked with reasons, exclusions, and a migration checklist.
+
+Built for the Lemon Squeezy shutdown window (processing stops 2027-03-31,
+reported) and for founders in countries the big platforms don't serve.
+
+## Quick start
+
+- Open `index.html` in any browser (no server, no dependencies, works offline).
+- Or use the engine in Node:
+
+```js
+const data = require('./providers.json');
+const { evaluate } = require('./engine.js');
+const result = evaluate({
+  entityCountry: 'CN', productType: 'saas', charging: 'subscription',
+  needsMoR: true, needsLicenseKeys: false, hasPayPalSubs: false,
+  monthlyVolumeUSD: 3000, currentProvider: 'lemon-squeezy'
+}, data);
+console.log(result.ranked[0], result.checklist);
+```
+
+- Run tests: `node test/engine.test.js`
+
+## How the rules work
+
+`providers.json` is the single source of truth: fees, seller-country
+eligibility, MoR status, license keys, charging models, migration notes —
+each provider carries `sources` and the dataset carries a `checkedAt` date.
+`engine.js` is a pure function: input profile → ranked routes + reasons +
+exclusions + warnings + migration checklist. Unknown data is `null` and
+surfaces as an "unverified" warning, never a guess.
+
+## Contributing rules
+
+1. Edit `providers.json` only (engine changes need tests).
+2. Every fee/eligibility change needs an official-source URL in `sources`
+   and a bumped `checkedAt`. Secondary sources must be labelled as reported.
+3. If you cannot verify a field, set it to `null` and explain in the note.
+4. Add or update a scenario in `test/engine.test.js`; all tests must pass.
+
+## Disclaimer
+
+This tool is for information only and is **not financial, tax, or legal
+advice**. Fees, eligibility, and policies change; figures here were checked
+on the dataset's `checkedAt` date from the listed sources and may already be
+stale. Always confirm current pricing and supported-country lists on each
+provider's official pages before applying or migrating.
+
+## Name candidates (domains unverified)
+
+1. **RouteCheck** — literally checks your payment route.
+2. **PayRoute** — short, route metaphor, developer-friendly.
+3. **MoR Compass** — compass for choosing a merchant of record.
+4. **CheckoutAtlas** — atlas/map of global checkout options.
+5. **SettlePath** — the path money settles along, payout leg included.

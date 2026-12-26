@@ -1,0 +1,157 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PayRoute Checker / 收款路线检测器</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;padding:16px;max-width:860px;margin:auto;line-height:1.5}
+label{display:block;margin:12px 0 4px;font-weight:600}select,input{width:100%;padding:10px;font-size:16px;box-sizing:border-box}
+button{padding:12px 20px;font-size:16px;margin:16px 8px 16px 0;cursor:pointer}
+.card{border:1px solid #ccc;border-radius:10px;padding:14px;margin:12px 0}.ex{opacity:.65}
+.score{float:right;font-weight:700}.warn{color:#b26a00}.small{font-size:.85em;color:#555}
+@media(prefers-color-scheme:dark){body{background:#111;color:#eee}.card{border-color:#444}.small{color:#aaa}}</style></head>
+<body><button id="lang" style="float:right">中文</button>
+<h1 data-en="Payment Route Checker" data-zh="中立收款路线检测器"></h1>
+<p class="small" data-en="Neutral comparison of checkout, MoR and payout routes. Data checked 2026-12-26; unverified fields are marked. Not financial or legal advice." data-zh="中立对比收单、MoR 与回款结汇路线。数据核查于 2026-12-26，未核实项已标注。非财务或法律意见。"></p>
+<form id="f">
+<label data-en="Entity country" data-zh="主体所在国家/地区"></label>
+<select id="entityCountry"><option>CN</option><option>HK</option><option>SG</option><option>US</option><option>IN</option><option>JP</option><option>GB</option><option>DE</option></select>
+<label data-en="Target market" data-zh="目标市场"></label>
+<select id="targetMarket"><option value="global" data-en="Global customers" data-zh="全球客户"></option><option value="domestic-cn" data-en="Domestic China (RMB)" data-zh="国内人民币客户"></option></select>
+<label data-en="Product type" data-zh="产品类型"></label>
+<select id="productType"><option value="saas">SaaS</option><option value="digital" data-en="Digital product" data-zh="数字产品"></option><option value="app">App</option><option value="game" data-en="Game" data-zh="游戏"></option></select>
+<label data-en="Charging model" data-zh="收费方式"></label>
+<select id="charging"><option value="subscription" data-en="Subscription" data-zh="订阅"></option><option value="one-time" data-en="One-time" data-zh="一次性"></option><option value="usage" data-en="Usage-based" data-zh="按量计费"></option></select>
+<label><input type="checkbox" id="needsMoR" style="width:auto"> <span data-en="Need merchant of record (tax handled)" data-zh="需要 MoR（代管全球税务）"></span></label>
+<label><input type="checkbox" id="needsLicenseKeys" style="width:auto"> <span data-en="Need license keys / digital delivery" data-zh="需要 license key / 数字交付"></span></label>
+<label><input type="checkbox" id="hasPayPalSubs" style="width:auto"> <span data-en="Have existing PayPal subscriptions" data-zh="已有 PayPal 订阅用户"></span></label>
+<label data-en="Monthly volume (USD)" data-zh="月流水（美元）"></label>
+<input type="number" id="monthlyVolumeUSD" value="3000" min="0">
+<label data-en="Current provider" data-zh="当前收款平台"></label>
+<select id="currentProvider"><option value="" data-en="None / new" data-zh="无 / 新产品"></option><option value="lemon-squeezy">Lemon Squeezy</option><option value="other" data-en="Other" data-zh="其他"></option></select>
+<button type="submit" data-en="Check my route" data-zh="检测我的路线"></button>
+</form><div id="out"></div>
+<script>/* Neutral payment-route checker engine. Pure JS, no dependencies.
+   Works in Node (require) and browser (window.PayRouteEngine).
+   Data lives in providers.json; pass parsed data in. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.PayRouteEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  function eligibility(provider, country) {
+    var sc = provider.sellerCountries || {};
+    if ((sc.knownExcluded || []).indexOf(country) >= 0) return 'excluded';
+    if ((sc.knownIncluded || []).indexOf(country) >= 0) return 'included';
+    return 'unknown'; // null in data terms: unverified, must confirm
+  }
+
+  function evaluate(input, data) {
+    var providers = (data && data.providers) || [];
+    var market = input.targetMarket || 'global'; // 'global' | 'domestic-cn'
+    var results = providers.map(function (p) {
+      var score = 50, reasons = [], exclusions = [], warnings = [];
+      var elig = eligibility(p, input.entityCountry);
+
+      if (elig === 'excluded') exclusions.push('Seller country ' + input.entityCountry + ' is excluded / not supported (checked ' + data.checkedAt + ').');
+      else if (elig === 'included') { score += 15; reasons.push('Seller country ' + input.entityCountry + ' is supported.'); }
+      else warnings.push('Seller eligibility for ' + input.entityCountry + ' unverified — confirm on official supported-countries list.');
+
+      // Leg fit
+      if (market === 'domestic-cn') {
+        if (p.leg === 'domestic') { score += 30; reasons.push('Domestic China route for domestic customers.'); }
+        else if (p.leg === 'checkout') { score -= 25; warnings.push('Global checkout/MoR is usually the wrong leg for purely domestic RMB sales.'); }
+        else { score -= 20; warnings.push('Payout/FX leg, not a domestic checkout.'); }
+      } else {
+        if (p.leg === 'checkout') { score += 20; reasons.push('Checkout leg: takes payment from global customers.'); }
+        else if (p.leg === 'payout') { score += 5; reasons.push('Payout/FX leg: brings overseas revenue home; pair with a checkout or platform.'); }
+        else { score -= 25; warnings.push('Domestic China route does not serve global checkout.'); }
+      }
+
+      if (input.needsMoR) {
+        if (p.mor) { score += 15; reasons.push('Merchant of record: handles global sales tax/VAT.'); }
+        else if (p.leg === 'checkout') exclusions.push('Not a merchant of record, but MoR was required.');
+        else warnings.push('Not an MoR (different leg); tax handling must come from the checkout leg.');
+      }
+      if (input.needsLicenseKeys) {
+        if (p.licenseKeys === true) { score += 15; reasons.push('Built-in license keys / digital delivery.'); }
+        else if (p.licenseKeys === false && p.leg === 'checkout') { score -= 20; warnings.push('No built-in license keys — build/buy your own licensing.'); }
+        else if (p.licenseKeys === null) warnings.push('License-key support unverified.');
+      }
+      if ((p.charging || []).indexOf(input.charging) >= 0) { score += 8; reasons.push('Supports ' + input.charging + ' charging.'); }
+      else if (p.leg === 'checkout') warnings.push('Charging model "' + input.charging + '" not confirmed for this provider.');
+      if ((p.productTypes || []).indexOf(input.productType) >= 0) score += 5;
+      else if (p.leg === 'checkout') warnings.push('Product type "' + input.productType + '" fit unverified.');
+
+      if (input.hasPayPalSubs) {
+        warnings.push('Existing PayPal subscriptions generally cannot be migrated between providers — plan to re-acquire those customers (verify per provider).');
+        if (p.paypalSubscriptions === true) { score += 10; reasons.push('Supports PayPal subscriptions going forward.'); }
+        else if (p.paypalSubscriptions === false && p.leg === 'checkout') score -= 8;
+      }
+      if (input.currentProvider === 'lemon-squeezy' && p.lemonMigration) {
+        score += 12; reasons.push('Lemon Squeezy migration path: ' + p.lemonMigration);
+      }
+      if (p.feePercent != null) {
+        score += Math.max(0, 12 - p.feePercent * 2); // cheaper headline fee, small weight
+        reasons.push('Headline fee ' + p.feePercent + '%' + (p.feeFixedUSD ? ' + $' + p.feeFixedUSD : '') + ' (see fee note; surcharges may apply).');
+      } else {
+        warnings.push('Fee unverified in dataset (null) — confirm official rate for your category.');
+      }
+      if (input.monthlyVolumeUSD >= 10000 && p.id === 'polar') warnings.push('At this volume compare Polar paid plans (from $20/mo) vs headline Starter rate.');
+
+      return { id: p.id, name: p.name, leg: p.leg, score: exclusions.length ? -1 : score,
+        eligible: exclusions.length === 0, eligibility: elig,
+        feePercent: p.feePercent, feeFixedUSD: p.feeFixedUSD, feeNote: p.feeNote,
+        reasons: reasons, exclusions: exclusions, warnings: warnings, sources: p.sources };
+    });
+
+    var ranked = results.filter(function (r) { return r.eligible; })
+      .sort(function (a, b) { return b.score - a.score; });
+    var excluded = results.filter(function (r) { return !r.eligible; });
+
+    var checklist = [];
+    if (input.currentProvider === 'lemon-squeezy') {
+      checklist.push('Lemon Squeezy stops processing 2027-03-31 (reported, no extension); start migration by mid-January 2027 — full moves take 4-8 weeks.');
+      checklist.push('Export products, customers, discount codes, and license keys before the deadline; hosted files/links and License API die with the platform.');
+      checklist.push('Turn off PayPal on Lemon Squeezy first; PayPal subscriptions cannot move — email those customers a re-subscribe offer.');
+    }
+    if (ranked.length) {
+      checklist.push('Apply to top pick (' + ranked[0].name + ') and pass review/KYC before switching checkout links.');
+      checklist.push('Run old and new checkout in parallel for at least one billing cycle; verify webhooks, refunds, and dunning.');
+    }
+    if (input.entityCountry === 'CN' && market === 'global') {
+      checklist.push('Pair the checkout leg with a payout/FX leg (e.g. WorldFirst) and confirm FX declaration / settlement path for your entity type.');
+    }
+    if (market === 'domestic-cn') {
+      checklist.push('Confirm filing entity = application entity, pricing page, user agreement and refund terms before applying (common rejection points).');
+    }
+    checklist.push('Re-verify every fee and eligibility item on official pages on the day you apply — dataset checked ' + data.checkedAt + '.');
+
+    return { ranked: ranked, excluded: excluded, checklist: checklist, checkedAt: data.checkedAt };
+  }
+
+  return { evaluate: evaluate, eligibility: eligibility };
+});
+</script>
+<script>
+var DATA={"checkedAt":"2026-12-26","note":"Fees/eligibility as publicly reported on checkedAt. null = unverified, never guess. Always confirm on the provider's official pricing page before deciding.","providers":[{"charging":["subscription","one-time"],"feeFixedUSD":null,"feeNote":"3.5% + Stripe processing; Lemon Squeezy migrants 1.5% promo until 2027-12-01 (reported). Fixed component unverified.","feePercent":3.5,"id":"stripe-managed-payments","leg":"checkout","lemonMigration":"Official successor; guided Migration Hub moves products/customers/card subscriptions. No license keys, files, or affiliates.","licenseKeys":false,"mor":true,"name":"Stripe Managed Payments","paypalSubscriptions":false,"productTypes":["saas","digital"],"sellerCountries":{"knownExcluded":["CN","IN","BR","NG","PK"],"knownIncluded":["US","CA","AU","HK","JP","SG"],"mode":"allowlist-37","note":"37 locations reported; full list unverified here."},"sources":["https://productcosmos.com/blog/lemon-squeezy-alternatives","https://getleadwave.io/blog/lemon-squeezy-alternatives"]},{"charging":["subscription","one-time"],"feeFixedUSD":0.5,"feeNote":"5% + $0.50 headline; surcharges for international/PayPal/subscription reported by a competitor page, unverified against Paddle official page.","feePercent":5.0,"id":"paddle","leg":"checkout","lemonMigration":"Card subscriptions can move if eligible (reported); license keys must be built in-house.","licenseKeys":false,"mor":true,"name":"Paddle","paypalSubscriptions":true,"productTypes":["saas","digital"],"sellerCountries":{"knownExcluded":[],"knownIncluded":[],"mode":"most-except-unsupported-list","note":"28 unsupported countries/regions reported; whether CN is supported is unverified (null eligibility for CN)."},"sources":["https://founderpayouts.com/guides/paddle-alternatives/","https://productcosmos.com/blog/lemon-squeezy-alternatives"]},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0.5,"feeNote":"Starter 5% + $0.50, +1.5% non-US cards; paid plans from $20/mo down to 3.4% + $0.30. Payout fees passed through.","feePercent":5.0,"id":"polar","leg":"checkout","lemonMigration":"Importer reported to bring saved cards, license keys and activated devices.","licenseKeys":true,"mor":true,"name":"Polar","paypalSubscriptions":false,"productTypes":["saas","digital"],"sellerCountries":{"knownExcluded":["CN"],"knownIncluded":["IN","PK"],"mode":"payout-list-118","note":"118 payout countries via Stripe Connect Express reported; CN not on the compared list (inferred excluded, re-verify)."},"sources":["https://founderpayouts.com/provider/polar/","https://quillforms.com/best-lemon-squeezy-alternatives/"]},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0.4,"feeNote":"3.9% + $0.40, no international-card surcharge reported. Payout fee $7/€7 or 1% (higher) reported.","feePercent":3.9,"id":"creem","leg":"checkout","lemonMigration":"Team-assisted product/customer move reported; saved cards do not move (reported).","licenseKeys":true,"mor":true,"name":"Creem","paypalSubscriptions":false,"productTypes":["saas","digital"],"sellerCountries":{"knownExcluded":[],"knownIncluded":["CN","IN","PK","NG"],"mode":"list-143","note":"143 countries/territories reported; CN listed in Dec 2026 comparison."},"sources":["https://founderpayouts.com/compare/creem-vs-dodo-payments/","https://www.pocketsflow.com/blog/dodo-payments-vs-polar-vs-creem"]},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0.4,"feeNote":"4% + $0.40 US domestic; +1.5% international, +0.5% subscriptions/usage, +3% PayPal/BNPL reported.","feePercent":4.0,"id":"dodo-payments","leg":"checkout","lemonMigration":"Assisted migration via support reported; card-import guide names Lemon Squeezy.","licenseKeys":true,"mor":true,"name":"Dodo Payments","paypalSubscriptions":null,"productTypes":["saas","digital"],"sellerCountries":{"knownExcluded":["PK","NG"],"knownIncluded":["CN","IN"],"mode":"list-177-by-id-country","note":"177 countries by government-ID country reported; CN listed in Dec 2026 comparison."},"sources":["https://founderpayouts.com/compare/creem-vs-dodo-payments/","https://dodopayments.com/blogs/cheapest-merchant-of-record"]},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0.5,"feeNote":"Cards/wallets 3.9% + $0.50; WeChat Pay/Alipay 3.9% no fixed fee, one-time only. Payout fee 1% (min $10) reported.","feePercent":3.9,"id":"waffo-pancake","leg":"checkout","lemonMigration":null,"licenseKeys":null,"mor":true,"name":"Waffo Pancake","paypalSubscriptions":false,"productTypes":["saas","digital"],"sellerCountries":{"knownExcluded":[],"knownIncluded":["CN","HK","US","JP","KR","SG"],"mode":"payout-corridors","note":"Payouts to mainland China/HK/US/Japan/Korea/Singapore bank accounts or mainland Alipay reported; full seller eligibility unverified."},"sources":["https://docs.waffo.ai/mor/fees","https://docs.waffo.ai/payments/methods"]},{"charging":["subscription","one-time","usage"],"feeFixedUSD":0,"feeNote":"Developer collection: withdrawal fee capped at 0.7%, no FX markup, 0 account/inbound/management fees (vendor guide). This is the payout/FX leg, not checkout or MoR.","feePercent":0.7,"id":"worldfirst","leg":"payout","lemonMigration":null,"licenseKeys":false,"mor":false,"name":"万里汇 WorldFirst","paypalSubscriptions":false,"productTypes":["app","game","saas","digital"],"sellerCountries":{"knownExcluded":[],"knownIncluded":["CN"],"mode":"cn-developers","note":"Personal developer registration supported; covers app stores and ad monetization; FX declaration handled, does not consume personal USD 50k quota (vendor guide)."},"sources":["https://www.worldfirst.com.cn/static/contenthub/blog/2026-developer-overseas-payment-guide"]},{"charging":["subscription","one-time","usage"],"feeFixedUSD":null,"feeNote":"Domestic China route; fee depends on category/negotiation — unverified here, confirm with Alipay/service provider. Requires matching ICP filing entity (per operator experience, re-verify).","feePercent":null,"id":"alipay-zhifutong","leg":"domestic","lemonMigration":null,"licenseKeys":false,"mor":false,"name":"支付宝直付通","paypalSubscriptions":false,"productTypes":["saas","digital","app"],"sellerCountries":{"knownExcluded":["HK","SG","US"],"knownIncluded":["CN"],"mode":"cn-entity","note":"Mainland entity route; exact applicant requirements unverified in this dataset."},"sources":[]},{"charging":["subscription","one-time","usage"],"feeFixedUSD":null,"feeNote":"Domestic China platform route (sub-merchants); fee category-dependent — unverified here. EDI/ICP requirements reported in operator context, re-verify.","feePercent":null,"id":"wechat-shoufutong","leg":"domestic","lemonMigration":null,"licenseKeys":false,"mor":false,"name":"微信收付通","paypalSubscriptions":false,"productTypes":["saas","digital","app"],"sellerCountries":{"knownExcluded":["HK","SG","US"],"knownIncluded":["CN"],"mode":"cn-entity","note":"Mainland entity route; exact applicant requirements unverified in this dataset."},"sources":[]}]};var lang='en';
+function applyLang(){document.querySelectorAll('[data-en]').forEach(function(e){e.textContent=e.dataset[lang];});
+document.getElementById('lang').textContent=lang==='en'?'中文':'EN';}
+document.getElementById('lang').onclick=function(){lang=lang==='en'?'zh':'en';applyLang();};
+applyLang();
+document.getElementById('f').onsubmit=function(ev){ev.preventDefault();
+var v=function(id){return document.getElementById(id).value;};
+var c=function(id){return document.getElementById(id).checked;};
+var input={entityCountry:v('entityCountry'),targetMarket:v('targetMarket'),productType:v('productType'),
+charging:v('charging'),needsMoR:c('needsMoR'),needsLicenseKeys:c('needsLicenseKeys'),
+hasPayPalSubs:c('hasPayPalSubs'),monthlyVolumeUSD:+v('monthlyVolumeUSD')||0,
+currentProvider:v('currentProvider')||null};
+var r=window.PayRouteEngine.evaluate(input,DATA);
+var h='<h2>'+(lang==='zh'?'推荐排序':'Ranked routes')+'</h2>';
+r.ranked.forEach(function(x,i){h+='<div class="card"><span class="score">'+x.score+'</span><b>'+(i+1)+'. '+x.name+'</b> <span class="small">['+x.leg+']</span><ul>'
++x.reasons.map(function(s){return '<li>'+s+'</li>';}).join('')
++x.warnings.map(function(s){return '<li class="warn">⚠ '+s+'</li>';}).join('')
++'</ul><p class="small">'+x.feeNote+'</p></div>';});
+if(r.excluded.length){h+='<h2>'+(lang==='zh'?'已排除':'Excluded')+'</h2>'+r.excluded.map(function(x){
+return '<div class="card ex"><b>'+x.name+'</b><ul>'+x.exclusions.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ul></div>';}).join('');}
+h+='<h2>'+(lang==='zh'?'迁移清单':'Migration checklist')+'</h2><ol>'+r.checklist.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ol>';
+document.getElementById('out').innerHTML=h;};
+</script></body></html>
