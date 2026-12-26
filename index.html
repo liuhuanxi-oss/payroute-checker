@@ -1190,6 +1190,16 @@ footer .in{
     transition-duration:.01ms !important;
   }
 }
+
+/* audit round2: visual subtraction */
+body{background:#f7f9fc}
+.hero{background:#0b1f3a}
+.hero::before,.hero::after{display:none}
+.glass,.sample-card{backdrop-filter:none;box-shadow:none}
+.brand-strip span,.route-strip span{white-space:nowrap}
+*{animation-delay:0ms!important}
+.card,.route-card{transition:none}
+@media(max-width:640px){.stats{grid-template-columns:1fr 1fr}.nav{gap:10px;overflow-x:auto;white-space:nowrap}}
 </style></head><body>
 <header class="top"><div class="top-in">
 <a href="#" class="logo">
@@ -1474,7 +1484,7 @@ footer .in{
 <section id="compare" class="compare-sec">
   <div class="sec-head">
     <h2 class="sec" data-en="All routes at a glance" data-zh="十四条路线一览">All routes at a glance</h2>
-    <p class="sub" data-en="Fees from official pricing pages, checked 2026-12-26. Null means the official page does not publish a single rate." data-zh="费率取自各家官方定价页，核查于 2026-12-26。空缺表示官方未公布单一费率。">Fees from official pricing pages, checked 2026-12-26. Null means the official page does not publish a single rate.</p>
+    <p class="sub" data-en="Fees from official pricing pages, checked 2026-12-26. “Unverified” means the official page does not publish a single rate." data-zh="费率取自各家官方定价页，核查于 2026-12-26。空缺表示官方未公布单一费率。">Fees from official pricing pages, checked 2026-12-26. “Unverified” means the official page does not publish a single rate.</p>
   </div>
   <div class="tblwrap"><table id="tbl"></table></div>
 </section>
@@ -1643,8 +1653,8 @@ function fee(p){if(p.feePercent==null)return lang==='zh'?'待核实':'Unverified
 var s=p.feePercent+'%';if(p.feeFixedUSD)s+=' + $'+p.feeFixedUSD;return s;}
 function yn(v){if(v==null)return lang==='zh'?'待核实':'Unverified';return v?(lang==='zh'?'支持':'Yes'):(lang==='zh'?'不支持':'No');}
 function renderTable(){var zh=lang==='zh';
-var h='<tr><th>'+(zh?'路线':'Route')+'</th><th>'+(zh?'类型':'Leg')+'</th><th>'+(zh?'费率（官方）':'Fee (official)')+'</th><th>MoR</th><th>License key</th></tr>';
-DATA.providers.forEach(function(p){h+='<tr><td><b>'+p.name+'</b></td><td>'+p.leg+'</td><td>'+fee(p)+'</td><td>'+yn(p.mor)+'</td><td>'+yn(p.licenseKeys)+'</td></tr>';});
+var legName=function(l){return zh?({checkout:'收单',payout:'回款结汇',domestic:'国内收款'}[l]||l):l;};var cnElig=function(p){var sc=p.sellerCountries||{};if((sc.knownExcluded||[]).includes('CN'))return zh?'不支持':'No';if((sc.knownIncluded||[]).includes('CN'))return zh?'支持':'Yes';return zh?'待核实':'Unverified';};var h='<tr><th>'+(zh?'路线':'Route')+'</th><th>'+(zh?'类型':'Leg')+'</th><th>'+(zh?'大陆主体':'CN entity')+'</th><th>'+(zh?'费率（官方）':'Fee (official)')+'</th><th>MoR</th><th>License key</th></tr>';
+DATA.providers.forEach(function(p){h+='<tr><td><b>'+p.name+'</b></td><td>'+legName(p.leg)+'</td><td>'+cnElig(p)+'</td><td>'+fee(p)+'</td><td>'+yn(p.mor)+'</td><td>'+yn(p.licenseKeys)+'</td></tr>';});
 document.getElementById('tbl').innerHTML=h;}
 document.getElementById('f').onsubmit=function(ev){ev.preventDefault();
 var v=function(id){return document.getElementById(id).value;};
