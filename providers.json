@@ -234,12 +234,48 @@
   },
   {
    "charging": [
+    "one-time"
+   ],
+   "feeFixedUSD": null,
+   "feeNote": "No public single rate on official docs (checked 2026-12-26); pricing via TenPay Global team (tenpayglobal_cko@tencent.com per official doc). Fee null = unverified, never guess.",
+   "feePercent": null,
+   "id": "tenpay-global",
+   "leg": "checkout",
+   "lemonMigration": null,
+   "licenseKeys": false,
+   "mor": false,
+   "name": "腾讯 TenPay Global",
+   "paypalSubscriptions": false,
+   "productTypes": [
+    "app",
+    "game",
+    "digital",
+    "saas"
+   ],
+   "sellerCountries": {
+    "mode": "allowlist-4",
+    "knownIncluded": [
+     "SG",
+     "MO",
+     "CN",
+     "JP"
+    ],
+    "note": "Merchant entities registered in Singapore, Macau, China or Japan can activate (official WeChat developer doc, edited 2026-07-21, checked 2026-12-26); more regions planned. Consumers must be WeChat users with non-mainland-China phone numbers; Mini Program scenario; wallets/local real-time payments/cards. Separate KYC/settlement from WeChat Pay."
+   },
+   "sources": [
+    "https://developers.weixin.qq.com/miniprogram/dev/platform-capabilities/business-capabilities/globalpay/intro.html?lang=en",
+    "https://www.tencent.com/tencent-launches-new-payment-solution-tenpay-global-checkout-enabling-weixin-mini-program-merchants-to-accept-local-payments-outside-of-the-chinese-mainland/"
+   ],
+   "verifiedAt": "2026-12-26"
+  },
+  {
+   "charging": [
     "subscription",
     "one-time",
     "usage"
    ],
    "feeFixedUSD": 0,
-   "feeNote": "Payout/FX leg, not checkout/MoR. Developer (digital entertainment) tier: withdrawal fee capped at 0.7%, can go to 0 by volume; 0 FX markup; 0 account/inbound/management fees per official guide. Personal developer registration supported; FX declaration via platform, does not consume personal USD 50k quota (official guide; confirm in account agreement).",
+   "feeNote": "Global account + global checkout (via Antom, Ant International): 300+ payment methods, 200+ countries/regions, 140+ currencies, subscription payments supported (official global-checkout page, checked 2026-12-26); global-checkout pricing not published as a single rate (null for that leg). Developer payout/FX tier: withdrawal fee capped at 0.7%, can go to 0 by volume; 0 FX markup; 0 account/inbound/management fees per official guide. Personal developer registration supported; FX declaration via platform, does not consume personal USD 50k quota (official guide; confirm in account agreement).",
    "feePercent": 0.7,
    "id": "worldfirst",
    "leg": "payout",
@@ -260,11 +296,12 @@
      "CN"
     ],
     "knownExcluded": [],
-    "note": "Covers app stores (App Store, Google Play, Steam) and ad monetization (AdMob, AdSense etc.) per official developer page (checked 2026-12-26)."
+    "note": "Global positioning: multi-currency World Account (collect 20+ currencies, pay 210+ countries/territories per official site) plus Antom global checkout 200+ countries/regions, 300+ methods, 140+ currencies. Developer tier covers app stores and ad monetization (official pages, checked 2026-12-26)."
    },
    "sources": [
     "https://www.worldfirst.com.cn/static/developer/",
-    "https://www.worldfirst.com.cn/static/contenthub/blog/2026-developer-overseas-payment-guide"
+    "https://www.worldfirst.com.cn/static/contenthub/blog/2026-developer-overseas-payment-guide",
+    "https://www.worldfirst.com.cn/static/platform/products/global-checkout/"
    ],
    "verifiedAt": "2026-12-26"
   },

@@ -65,6 +65,14 @@
       } else {
         warnings.push('Fee unverified in dataset (null) — confirm official rate for your category.');
       }
+      if (p.id === 'tenpay-global' && market === 'global') {
+        score += 10; reasons.push('TenPay Global Checkout: Weixin Mini Program merchants accept global wallets, local real-time payments and cards; consumers need non-mainland WeChat phone numbers (official doc).');
+        warnings.push('Mini Program scenario only; separate KYC/settlement from WeChat Pay; pricing not public — confirm with TenPay Global.');
+        if (input.productType === 'app' || input.productType === 'game') score += 6;
+      }
+      if (p.id === 'worldfirst' && market === 'global') {
+        score += 8; reasons.push('WorldFirst global positioning: multi-currency account plus Antom global checkout (200+ countries/regions, 300+ methods, 140+ currencies, official page).');
+      }
       if (input.monthlyVolumeUSD >= 10000 && p.id === 'polar') warnings.push('At this volume compare Polar paid plans (from $20/mo) vs headline Starter rate.');
 
       return { id: p.id, name: p.name, leg: p.leg, score: exclusions.length ? -1 : score,

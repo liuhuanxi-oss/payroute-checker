@@ -43,4 +43,15 @@ check('Unverified fee stays null with warning (domestic)', () => {
   assert.strictEqual(a.feePercent, null);
   assert.ok(a.warnings.some(w => w.includes('unverified')));
 });
+check('CN Mini Program global: TenPay Global ranked, fee null', () => {
+  const r = evaluate({ entityCountry: 'CN', productType: 'app', charging: 'one-time', needsMoR: false, needsLicenseKeys: false, hasPayPalSubs: false, monthlyVolumeUSD: 5000, currentProvider: null }, data);
+  const tp = r.ranked.find(x => x.id === 'tenpay-global');
+  assert.ok(tp && tp.feePercent === null);
+  assert.ok(tp.reasons.some(s => s.includes('TenPay Global')));
+  assert.strictEqual(data.providers.length, 10);
+});
+check('WorldFirst global checkout positioning present', () => {
+  const wf = data.providers.find(p => p.id === 'worldfirst');
+  assert.ok(wf.feeNote.includes('200+ countries'));
+});
 console.log(`\n${pass} tests passed`);

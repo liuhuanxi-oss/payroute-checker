@@ -2,7 +2,7 @@
 
 A neutral, open rules engine that helps indie developers and small teams pick a
 payment route: checkout / merchant-of-record (MoR) platforms, payout & FX legs
-(e.g. WorldFirst), and domestic China routes (Alipay 直付通 / WeChat 收付通) —
+(e.g. WorldFirst global account/checkout, TenPay Global Mini Program checkout), and domestic China routes (Alipay 直付通 / WeChat 收付通) —
 ranked with reasons, exclusions, and a migration checklist.
 
 Built for the Lemon Squeezy shutdown window (processing stops 2027-03-31,
