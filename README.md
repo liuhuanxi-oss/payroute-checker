@@ -26,6 +26,46 @@ console.log(result.ranked[0], result.checklist);
 
 - Run tests: `node test/engine.test.js`
 
+## Use it from your coding agent (MCP)
+
+`mcp/server.js` is a zero-dependency MCP stdio server that wraps the same
+engine and dataset, so Claude Code / Cursor (or any MCP client) can check
+payment routes without leaving the editor. Clone the repo, then point your
+MCP config at the server:
+
+```json
+{
+  "mcpServers": {
+    "payroute": {
+      "command": "node",
+      "args": ["/path/to/payroute-checker/mcp/server.js"]
+    }
+  }
+}
+```
+
+Two tools:
+
+- `check_payment_route` — give it your entity country, target market
+  (`global` / `domestic-cn`), product type, charging model, MoR/license-key
+  needs, monthly volume and current provider; it returns ranked routes with
+  reasons, exclusions, warnings, fee notes, official sources and a migration
+  checklist.
+- `list_payment_routes` — all 14 routes with leg, headline fee and sources.
+
+It only reads the local `providers.json` (the `checkedAt` date travels with
+every answer); unverified fields surface as warnings, never guesses.
+
+中文：在 Claude Code / Cursor 里也能直接用。克隆仓库后把上面的配置里的路径
+换成本地 `mcp/server.js` 的实际位置即可，零依赖、只读本地数据。
+`check_payment_route` 按主体国家、目标市场、产品类型和收费模式给 14 条路线
+排名并说明排除理由；`list_payment_routes` 列出全部路线与费率来源。
+未核实的字段会明确标成警告，不会编一个数字糊弄过去。
+
+线上版 / Live: [检测器](https://hot.yqspay.com/payroute/) ·
+[费率计算器](https://hot.yqspay.com/payroute/fee-calculator.html)
+（输入单笔金额和月笔数，算各路线真实到手成本）。
+
 ## How the rules work
 
 `providers.json` is the single source of truth: fees, seller-country

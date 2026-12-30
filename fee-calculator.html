@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>出海收款费率计算器：独立开发者与 SaaS 跨境收单成本对比 | PayRoute Checker</title>
+<meta name="description" content="输入单笔金额（USD）与月交易笔数，实时计算海外收单路线单笔费用、月总费用与有效费率。严格基于官方定价页核查 Stripe Managed Payments、Paddle、Polar、Creem、Dodo Payments、Waffo Pancake，独立分区说明万里汇 WorldFirst 与连连国际回款结汇费率（数据核查日期 2026-12-30）。">
+<link rel="canonical" href="https://hot.yqspay.com/payroute/fee-calculator.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="出海收款费率计算器：独立开发者与 SaaS 跨境收单成本对比 | PayRoute Checker">
+<meta property="og:description" content="实时测算海外收单路线单笔费用、月总费用与有效费率，全部费率取自官方定价页核查口径（2026-12-30），附官方来源链接与回款结汇腿独立说明。">
+<meta property="og:url" content="https://hot.yqspay.com/payroute/fee-calculator.html">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "为什么单笔订单金额越小，含固定费路线的有效费率越高？Stripe Managed Payments 的 3.5% 能直接当作总成本吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "有效费率等于月总费用除以月总流水。对于按百分比加单笔固定费计费的渠道（如 3.9% + $0.40 或 5% + $0.50），固定费在低客单价订单中占比极高；当单笔金额超过 $100 时，Waffo Pancake（3.9% + $0.50）的有效费率会低于 Dodo Payments（4% + $0.40）。而 Stripe Managed Payments 的 3.5% 仅为其托管支付（MoR）层费用，无单独固定费，但官方定价页明确该费率叠加在标准 Stripe 收单处理费之上（例如美国卡常见为 2.9% + $0.30，订阅计费另可能有 +0.7%），因此 3.5% 不能直接视作最终落地总费率。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么万里汇 WorldFirst（0.7%）与连连国际（0.3%）不能和 Paddle、Creem、Dodo 同表排名？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "两者处于跨境资金链路的不同环节。Paddle、Creem、Dodo Payments、Waffo Pancake、Polar 与 Stripe Managed Payments 属于收单腿（Checkout / MoR），直接向终端买家扣款并承担卡组织通道费、风控拒付或全球数字税代缴；万里汇 WorldFirst（开发者档提现费 0.7% 封顶）与连连国际（全球收款账户平均提现费 0.3%）属于回款结汇腿（Payout / FX），用于接收应用商店、广告联盟或上游收单平台扣费结算后的资金并结汇回国。将回款提现费与前端收单费混排会造成严重误导。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么支付宝直付通、微信收付通、TenPay Global、Antom、PingPong、Airwallex 显示待核实？选型还要核对什么？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "这 6 家渠道在官方文档或定价页中均未公布单一公开标准费率（按签约类目、支付方式、主体属地或商务一户一议报价），为保证数据严谨，本工具一律标注待核实（官方无公开单一费率），绝不编造估算值。选型时除基准费率外，还需核对卖家主体属地资格（如 Stripe Managed Payments 与 Polar 不支持中国大陆主体收款）、非本土卡与订阅附加费（如 Polar 与 Dodo 国际卡 +1.5%），以及打款门槛费与支付宝年度结汇限额。"
+      }
+    }
+  ]
+}
+</script>
+<style>
+:root {
+  --bg-canvas: #070b12;
+  --bg-surface: #0d1421;
+  --bg-elevated: #131c2e;
+  --bg-hover: #182338;
+  --line: #1f2c44;
+  --line-strong: #2d4063;
+  --text-primary: #f1f5f9;
+  --text-secondary: #9fb0c9;
+  --text-muted: #7e92b0;
+  --accent: #2dd4bf;
+  --accent-strong: #14b8a6;
+  --accent-tint: rgba(45, 212, 191, 0.11);
+  --accent-line: rgba(45, 212, 191, 0.36);
+  --amber: #fbbf24;
+  --amber-tint: rgba(251, 191, 36, 0.10);
+  --amber-line: rgba(251, 191, 36, 0.34);
+  --blue-link: #7dd3fc;
+  --blue-link-hover: #bae6fd;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --text-h2: 1.375rem;
+  --text-body: 0.9375rem;
+  --text-sm: 0.84375rem;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-canvas);
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.65;
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(960px 420px at 50% -120px, rgba(45, 212, 191, 0.09), transparent 70%);
+  background-repeat: no-repeat;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.num,
+code,
+input[type="number"] {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  color: var(--blue-link);
+  text-decoration: none;
+  transition: color 160ms var(--ease);
+}
+
+a:hover {
+  color: var(--blue-link-hover);
+  text-decoration: underline;
+}
+
+a:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Sticky top navigation */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background-color: rgba(7, 11, 18, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 13px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.125rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand:hover {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.brand-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background-color: var(--accent-tint);
+  border: 1px solid var(--accent-line);
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.brand span {
+  color: var(--accent);
+}
+
+.topnav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  font-size: var(--text-sm);
+}
+
+.topnav a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 160ms var(--ease);
+}
+
+.topnav a:hover {
+  color: var(--text-primary);
+}
+
+.topnav a.nav-return {
+  color: var(--accent);
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-line);
+  background-color: var(--accent-tint);
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
+}
+
+.topnav a.nav-return:hover {
+  background-color: rgba(45, 212, 191, 0.18);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+/* Main workspace container */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 36px 24px 76px;
+}
+
+/* Direct tool masthead */
+.page-header {
+  margin-bottom: 28px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.page-header h1 {
+  margin: 0 0 10px;
+  font-size: clamp(1.75rem, 3.2vw, 2.45rem);
+  line-height: 1.16;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.page-intro {
+  margin: 0;
+  max-width: 65ch;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+
+/* Section spacing & typography */
+.section {
+  margin-top: 52px;
+  scroll-margin-top: 76px;
+}
+
+.section-first {
+  margin-top: 0;
+  scroll-margin-top: 76px;
+}
+
+.section h2 {
+  margin: 0 0 10px;
+  font-size: var(--text-h2);
+  line-height: 1.28;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.section-desc {
+  margin: 0 0 20px;
+  max-width: 65ch;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+
+/* Calculator workbench */
+.workbench {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+
+.control-cell {
+  padding: 22px 24px;
+}
+
+.control-cell + .control-cell {
+  border-left: 1px solid var(--line);
+}
+
+.field-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: var(--text-body);
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.field-unit {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.input-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.input-affix {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.input-affix.prefix {
+  left: 14px;
+}
+
+.input-affix.suffix {
+  right: 14px;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.input-box input[type="number"] {
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+}
+
+.input-box input[type="number"].has-prefix {
+  padding-left: 32px;
+}
+
+.input-box input[type="number"].has-suffix {
+  padding-right: 52px;
+}
+
+.input-box input[type="number"]:hover {
+  border-color: #3f5887;
+}
+
+.input-box input[type="number"]:focus {
+  outline: none;
+  border-color: var(--accent);
+  background-color: #09101b;
+}
+
+/* Connected segmented radio presets (non-button control) */
+.preset-group {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-canvas);
+  overflow: hidden;
+}
+
+.preset-group.cols-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.preset-group label {
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+  text-align: center;
+  padding: 7px 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  border-right: 1px solid var(--line);
+  user-select: none;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+
+.preset-group label:last-child {
+  border-right: none;
+}
+
+.preset-group label:hover {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.preset-group input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.preset-group label:has(input:checked) {
+  background-color: var(--accent-tint);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* Filter & summary ledger bar */
+.ledger-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px;
+  background-color: var(--bg-elevated);
+}
+
+.metric-item {
+  min-width: 0;
+}
+
+.metric-label {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  margin-bottom: 3px;
+}
+
+.metric-val {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 750;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.metric-val.accent {
+  color: var(--accent);
+}
+
+.metric-sub {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Switch toggle */
+.filter-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  user-select: none;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background-color: var(--bg-surface);
+  transition: border-color 160ms var(--ease), color 160ms var(--ease);
+}
+
+.filter-switch:hover {
+  border-color: var(--line-strong);
+  color: var(--text-primary);
+}
+
+.filter-switch input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background-color: var(--line-strong);
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 160ms var(--ease);
+}
+
+.filter-switch input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  transition: transform 160ms var(--ease);
+}
+
+.filter-switch input[type="checkbox"]:checked {
+  background-color: var(--accent-strong);
+}
+
+.filter-switch input[type="checkbox"]:checked::after {
+  transform: translateX(16px);
+}
+
+/* Notice banner for caveats */
+.caveat-strip {
+  padding: 13px 20px;
+  border-left: 3px solid var(--amber);
+  background-color: var(--amber-tint);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+  color: #fde68a;
+}
+
+.caveat-strip strong {
+  color: var(--amber);
+}
+
+/* Data tables */
+.table-shell {
+  margin-top: 20px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+table.fee-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.fee-table th {
+  padding: 13px 16px;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--text-secondary);
+  background-color: var(--bg-elevated);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.fee-table th.num-col,
+.fee-table td.num-col {
+  text-align: right;
+}
+
+.fee-table td {
+  padding: 16px;
+  font-size: var(--text-sm);
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.fee-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.fee-table tbody tr {
+  transition: background-color 150ms var(--ease);
+}
+
+.fee-table tbody tr:hover {
+  background-color: var(--bg-hover);
+}
+
+.fee-table tbody tr.is-lowest-allin {
+  background-color: rgba(45, 212, 191, 0.045);
+}
+
+.fee-table tbody tr.is-lowest-allin:hover {
+  background-color: rgba(45, 212, 191, 0.085);
+}
+
+.rank-num {
+  font-family: var(--font-mono);
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.is-lowest-allin .rank-num,
+.rank-first {
+  color: var(--accent);
+}
+
+.provider-name {
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.provider-meta {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.cn-ok {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.cn-no {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.rate-formula {
+  font-family: var(--font-mono);
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.rate-unverified {
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--amber);
+  margin-bottom: 4px;
+}
+
+.rate-note {
+  color: var(--text-secondary);
+  line-height: 1.55;
+  margin-bottom: 8px;
+}
+
+.rate-warn {
+  color: #fde68a;
+  display: block;
+  margin-top: 4px;
+}
+
+.source-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.source-date {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.fee-primary {
+  font-family: var(--font-mono);
+  font-size: var(--text-body);
+  font-weight: 750;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.fee-monthly {
+  font-family: var(--font-mono);
+  font-size: 1.0625rem;
+  font-weight: 750;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.eff-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 88px;
+}
+
+.eff-bar-track {
+  width: 88px;
+  height: 5px;
+  background-color: var(--bg-canvas);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.eff-bar-fill {
+  height: 100%;
+  background-color: var(--accent);
+  border-radius: 999px;
+  transition: width 180ms var(--ease);
+}
+
+.eff-bar-fill.layered {
+  background-color: var(--amber);
+}
+
+/* Payout separation explanation */
+.callout-panel {
+  padding: 18px 22px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  margin-bottom: 18px;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+
+.callout-panel strong {
+  color: var(--text-primary);
+}
+
+/* FAQ accordion / items */
+.faq-list {
+  border-top: 1px solid var(--line);
+}
+
+.faq-item {
+  border-bottom: 1px solid var(--line);
+  padding: 18px 0;
+}
+
+.faq-item summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-toggle-icon {
+  font-family: var(--font-mono);
+  font-size: var(--text-body);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.faq-item[open] .faq-toggle-icon::before {
+  content: "−";
+}
+
+.faq-item:not([open]) .faq-toggle-icon::before {
+  content: "+";
+}
+
+.faq-body {
+  margin: 10px 0 0;
+  max-width: 65ch;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+
+/* Disclaimer & return section */
+.bottom-split {
+  margin-top: 52px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+.disclaimer-box h2,
+.return-box h2 {
+  margin: 0 0 10px;
+  font-size: var(--text-h2);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.disclaimer-box p,
+.return-box p {
+  margin: 0 0 12px;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  max-width: 65ch;
+}
+
+.cta-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 11px 20px;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent);
+  color: #041311;
+  font-size: var(--text-body);
+  font-weight: 750;
+  text-decoration: none;
+  transition: background-color 160ms var(--ease), transform 160ms var(--ease);
+}
+
+.cta-primary:hover {
+  background-color: #5eead4;
+  color: #041311;
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+/* Footer */
+.site-footer {
+  border-top: 1px solid var(--line);
+  background-color: #05080e;
+  padding: 28px 24px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.footer-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+/* Responsive mobile adaptation */
+@media (max-width: 920px) {
+  .controls-grid {
+    grid-template-columns: 1fr;
+  }
+  .control-cell + .control-cell {
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+  .ledger-bar {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bottom-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .topbar-inner {
+    padding: 12px 16px;
+  }
+  .topnav a:not(.nav-return) {
+    display: none;
+  }
+  .container {
+    padding: 24px 16px 56px;
+  }
+  .control-cell {
+    padding: 18px 16px;
+  }
+  .ledger-bar {
+    grid-template-columns: 1fr;
+    padding: 16px;
+    gap: 14px;
+  }
+  .fee-table thead {
+    display: none;
+  }
+  .fee-table,
+  .fee-table tbody,
+  .fee-table tr,
+  .fee-table td {
+    display: block;
+    width: 100%;
+  }
+  .fee-table tbody tr {
+    padding: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .fee-table td {
+    padding: 6px 0;
+    border-bottom: none;
+  }
+  .fee-table td.num-col {
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(45, 64, 99, 0.55);
+    margin-top: 6px;
+  }
+  .fee-table td.num-col::before {
+    content: attr(data-label);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .eff-wrap {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </span>
+      <span>Pay<span>Route</span> Checker</span>
+    </a>
+    <nav class="topnav" aria-label="主导航">
+      <a href="#calculator">费率计算器</a>
+      <a href="#payout-leg">回款结汇腿</a>
+      <a href="#unverified">待核实路线</a>
+      <a href="#faq">常见问题</a>
+      <a class="nav-return" href="index.html">返回路线检测器</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <div class="page-header">
+    <h1>出海收款费率计算器</h1>
+    <p class="page-intro">输入单笔订单金额与月交易笔数，实时对比海外收单路线的单笔费用、月总费用与有效费率。所有费率均取自官方公开定价页已核查口径（数据集核查日期：<span class="num">2026-12-30</span>），无公开单一费率的渠道绝不估算编造。</p>
+  </div>
+
+  <!-- 1. Calculator & Live Sorted Checkout Comparison Table -->
+  <section id="calculator" class="section-first" aria-labelledby="calc-heading">
+    <h2 id="calc-heading">收单路线实时测算与费率对比表</h2>
+    <p class="section-desc">以下 <span class="num">6</span> 家已核实收单路线（Checkout / MoR）按<strong>月总费用升序</strong>实时排列。含固定费的路线按 <span class="num">feePercent + feeFixedUSD</span> 计算；无单独固定费（<span class="num">feeFixedStatus: not-applicable</span>）的路线仅按该层百分比计算并标注叠加规则。</p>
+
+    <div class="workbench">
+      <div class="controls-grid">
+        <div class="control-cell">
+          <label class="field-label" for="order-amount">
+            <span>单笔金额（USD）</span>
+            <span class="field-unit">客单价 / 每笔扣款额</span>
+          </label>
+          <div class="input-box">
+            <span class="input-affix prefix" aria-hidden="true">$</span>
+            <input id="order-amount" class="has-prefix" type="number" min="0" max="1000000" step="0.01" value="30" inputmode="decimal">
+          </div>
+          <div class="preset-group" role="radiogroup" aria-label="单笔金额快捷档位">
+            <label><input type="radio" name="preset-amt" value="9">$9</label>
+            <label><input type="radio" name="preset-amt" value="19">$19</label>
+            <label><input type="radio" name="preset-amt" value="30" checked>$30</label>
+            <label><input type="radio" name="preset-amt" value="49">$49</label>
+            <label><input type="radio" name="preset-amt" value="99">$99</label>
+            <label><input type="radio" name="preset-amt" value="199">$199</label>
+          </div>
+        </div>
+
+        <div class="control-cell">
+          <label class="field-label" for="monthly-tx">
+            <span>月交易笔数</span>
+            <span class="field-unit">每月成功付款订单数</span>
+          </label>
+          <div class="input-box">
+            <input id="monthly-tx" class="has-suffix" type="number" min="0" max="10000000" step="1" value="100" inputmode="numeric">
+            <span class="input-affix suffix" aria-hidden="true">笔/月</span>
+          </div>
+          <div class="preset-group cols-5" role="radiogroup" aria-label="月交易笔数快捷档位">
+            <label><input type="radio" name="preset-tx" value="50">50</label>
+            <label><input type="radio" name="preset-tx" value="100" checked>100</label>
+            <label><input type="radio" name="preset-tx" value="500">500</label>
+            <label><input type="radio" name="preset-tx" value="1000">1000</label>
+            <label><input type="radio" name="preset-tx" value="5000">5000</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="ledger-bar">
+        <div class="metric-item">
+          <div class="metric-label">月总流水（Gross Volume）</div>
+          <div id="sum-volume" class="metric-val">$3,000.00</div>
+          <div id="sum-formula" class="metric-sub">$30.00 × 100 笔/月</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label">最低全包收单月费（含通道层）</div>
+          <div id="sum-best-allin" class="metric-val accent">$157.00</div>
+          <div id="sum-best-allin-sub" class="metric-sub">Creem · 有效费率 5.23%</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label">当前参与排序路线</div>
+          <div id="sum-count" class="metric-val">6 家收单路线</div>
+          <div class="metric-sub">核查日期 <span class="num">2026-12-30</span></div>
+        </div>
+        <div>
+          <label class="filter-switch">
+            <input id="cn-only" type="checkbox">
+            <span>仅看支持中国大陆主体收款</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="caveat-strip">
+        <strong>口径提示：</strong>Stripe Managed Payments 的 <span class="num">3.5%</span> 无单独固定费（<span class="num">feeFixedStatus: not-applicable</span>），仅计算其 MoR 托管层百分比费用，<strong>须叠加标准 Stripe 收单处理费</strong>（随卖家属地与支付方式浮动，美国卡示例为 <span class="num">2.9% + $0.30</span>，按量订阅计费另可能加收 <span class="num">+0.7%</span>），实际综合落地费率高于单独 <span class="num">3.5%</span>。
+      </div>
+    </div>
+
+    <div class="table-shell">
+      <table class="fee-table" aria-describedby="calc-heading">
+        <thead>
+          <tr>
+            <th>排名</th>
+            <th>收单路线与主体资格</th>
+            <th>官方费率口径、附加说明与来源</th>
+            <th class="num-col">单笔费用</th>
+            <th class="num-col">月总费用 ↑</th>
+            <th class="num-col">有效费率（费用/流水）</th>
+          </tr>
+        </thead>
+        <tbody id="checkout-tbody">
+          <!-- Static pre-rendered default ($30 x 100 tx = $3,000) for SEO crawlers; live-updated by JS -->
+          <tr>
+            <td><span class="rank-num rank-first">#1</span></td>
+            <td>
+              <div class="provider-name">Stripe Managed Payments</div>
+              <div class="provider-meta">MoR 托管收单 · <span class="cn-no">不支持中国大陆主体</span>（仅限 39 国名单，含美/澳/港/新）</div>
+            </td>
+            <td>
+              <div class="rate-formula">3.5%（无单独固定费 · not-applicable）</div>
+              <div class="rate-note">
+                仅按百分比计算 Managed Payments 层费用，无单独固定费。
+                <span class="rate-warn">注意：3.5% 是叠加在标准 Stripe 收单处理费之上的（美国示例另加 2.9% + $0.30；订阅 Billing 按量计费可能另加 +0.7%）；PayPal 订阅仅限欧洲卖家。</span>
+              </div>
+              <div class="source-line">
+                <span class="source-date">核查日期 2026-12-30</span>
+                <a href="https://stripe.com/managed-payments/pricing" target="_blank" rel="noopener noreferrer">官方定价</a>
+                <a href="https://support.stripe.com/questions/stripe-managed-payments-pricing-and-payment-methods" target="_blank" rel="noopener noreferrer">费率问答</a>
+                <a href="https://docs.stripe.com/payments/managed-payments/eligibility#supported-business-locations" target="_blank" rel="noopener noreferrer">支持地区</a>
+                <a href="https://docs.stripe.com/payments/managed-payments/changelog" target="_blank" rel="noopener noreferrer">更新日志</a>
+              </div>
+            </td>
+            <td class="num-col" data-label="单笔费用"><span class="fee-primary">$1.05</span></td>
+            <td class="num-col" data-label="月总费用"><span class="fee-monthly">$105.00</span></td>
+            <td class="num-col" data-label="有效费率">
+              <div class="eff-wrap">
+                <span class="fee-primary">3.50%</span>
+                <div class="eff-bar-track"><div class="eff-bar-fill layered" style="width:35%"></div></div>
+              </div>
+            </td>
+          </tr>
+          <tr class="is-lowest-allin">
+            <td><span class="rank-num">#2</span></td>
+            <td>
+              <div class="provider-name">Creem</div>
+              <div class="provider-meta">MoR 全包收单 · <span class="cn-ok">支持中国大陆主体</span>（143 国/地区名单含大陆与港澳台）</div>
+            </td>
+            <td>
+              <div class="rate-formula">3.9% + $0.40</div>
+              <div class="rate-note">无月费、无国际卡附加费。提现另计：银行打款 7 USD/EUR 或 1% 取高，USDC 2%；大陆个人支持支付宝收款（单笔上限 5 万 CNY，年 30 万至 60 万 CNY），企业走本地银行。</div>
+              <div class="source-line">
+                <span class="source-date">核查日期 2026-12-30</span>
+                <a href="https://www.creem.io/pricing" target="_blank" rel="noopener noreferrer">官方定价</a>
+                <a href="https://docs.creem.io/merchant-of-record/supported-countries" target="_blank" rel="noopener noreferrer">支持国家</a>
+                <a href="https://docs.creem.io/merchant-of-record/finance/payouts" target="_blank" rel="noopener noreferrer">打款说明</a>
+                <a href="https://docs.creem.io/getting-started/migrate/lemon-squeezy" target="_blank" rel="noopener noreferrer">迁移文档</a>
+                <a href="https://docs.creem.io/getting-started/migrate/lemon-squeezy/technical-guide" target="_blank" rel="noopener noreferrer">技术指南</a>
+              </div>
+            </td>
+            <td class="num-col" data-label="单笔费用"><span class="fee-primary">$1.57</span></td>
+            <td class="num-col" data-label="月总费用"><span class="fee-monthly">$157.00</span></td>
+            <td class="num-col" data-label="有效费率">
+              <div class="eff-wrap">
+                <span class="fee-primary">5.23%</span>
+                <div class="eff-bar-track"><div class="eff-bar-fill" style="width:52.3%"></div></div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="rank-num">#3</span></td>
+            <td>
+              <div class="provider-name">Dodo Payments</div>
+              <div class="provider-meta">MoR 收单 · <span class="cn-ok">支持中国大陆主体</span>（177 国/地区名单含中国，按证件签发国判定）</div>
+            </td>
+            <td>
+              <div class="rate-formula">4.0% + $0.40</div>
+              <div class="rate-note">美国本土卡/钱包标准价；国际卡另加 +1.5%，订阅或用量计费另加 +0.5%；官方文档注明 PayPal 新交易暂时不可用。打款满 $1,000 免费，未满收 $5。</div>
+              <div class="source-line">
+                <span class="source-date">核查日期 2026-12-30</span>
+                <a href="https://dodopayments.com/pricing" target="_blank" rel="noopener noreferrer">官方定价</a>
+                <a href="https://docs.dodopayments.com/miscellaneous/accepted-countries-and-territories" target="_blank" rel="noopener noreferrer">支持地区</a>
+                <a href="https://docs.dodopayments.com/features/payment-methods" target="_blank" rel="noopener noreferrer">支付方式</a>
+                <a href="https://docs.dodopayments.com/migrate-to-dodo" target="_blank" rel="noopener noreferrer">迁移指南</a>
+              </div>
+            </td>
+            <td class="num-col" data-label="单笔费用"><span class="fee-primary">$1.60</span></td>
+            <td class="num-col" data-label="月总费用"><span class="fee-monthly">$160.00</span></td>
+            <td class="num-col" data-label="有效费率">
+              <div class="eff-wrap">
+                <span class="fee-primary">5.33%</span>
+                <div class="eff-bar-track"><div class="eff-bar-fill" style="width:53.3%"></div></div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="rank-num">#4</span></td>
+            <td>
+              <div class="provider-name">Waffo Pancake</div>
+              <div class="provider-meta">MoR 收单 · <span class="cn-ok">支持中国大陆主体</span>（打款覆盖大陆银行卡与支付宝、港/美/日/韩/新）</div>
+            </td>
+            <td>
+              <div class="rate-formula">3.9% + $0.50</div>
+              <div class="rate-note">银行卡与数字钱包为 3.9% + $0.50；微信支付与支付宝为 3.9% 无固定费（仅限一次性交易，微信单笔上限 3,000 CNY / $420）；暂不支持 PayPal。提现费 1%（最低 $10）。</div>
+              <div class="source-line">
+                <span class="source-date">核查日期 2026-12-30</span>
+                <a href="https://docs.waffo.ai/mor/fees" target="_blank" rel="noopener noreferrer">费率文档</a>
+                <a href="https://docs.waffo.ai/payments/methods" target="_blank" rel="noopener noreferrer">支付方式</a>
+                <a href="https://docs.waffo.ai/merchant/payout-flow" target="_blank" rel="noopener noreferrer">结算流程</a>
+                <a href="https://docs.waffo.ai/merchant/payout-accounts" target="_blank" rel="noopener noreferrer">收款账户</a>
+                <a href="https://docs.waffo.ai/integrate/migrate" target="_blank" rel="noopener noreferrer">迁移工具</a>
+              </div>
+            </td>
+            <td class="num-col" data-label="单笔费用"><span class="fee-primary">$1.67</span></td>
+            <td class="num-col" data-label="月总费用"><span class="fee-monthly">$167.00</span></td>
+            <td class="num-col" data-label="有效费率">
+              <div class="eff-wrap">
+                <span class="fee-primary">5.57%</span>
+                <div class="eff-bar-track"><div class="eff-bar-fill" style="width:55.7%"></div></div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="rank-num">#5</span></td>
+            <td>
+              <div class="provider-name">Paddle</div>
+              <div class="provider-meta">MoR 全包收单 · <span class="cn-ok">中国大陆不在 28 项禁止名单</span>（原则上可注册，具体大陆打款路径官方页未注明）</div>
+            </td>
+            <td>
+              <div class="rate-formula">5.0% + $0.50</div>
+              <div class="rate-note">Checkout 全包一口价：无国际卡、PayPal 或订阅附加费；低于 $10 的产品需联系官方定制报价。</div>
+              <div class="source-line">
+                <span class="source-date">核查日期 2026-12-30</span>
+                <a href="https://www.paddle.com/pricing" target="_blank" rel="noopener noreferrer">官方定价</a>
+                <a href="https://www.paddle.com/help/legal/sanctions/which-countries-are-supported-by-paddle" target="_blank" rel="noopener noreferrer">国家名单</a>
+                <a href="https://www.paddle.com/compare/lemon-squeezy" target="_blank" rel="noopener noreferrer">对比说明</a>
+              </div>
+            </td>
+            <td class="num-col" data-label="单笔费用"><span class="fee-primary">$2.00</span></td>
+            <td class="num-col" data-label="月总费用"><span class="fee-monthly">$200.00</span></td>
+            <td class="num-col" data-label="有效费率">
+              <div class="eff-wrap">
+                <span class="fee-primary">6.67%</span>
+                <div class="eff-bar-track"><div class="eff-bar-fill" style="width:66.7%"></div></div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="rank-num">#6</span></td>
+            <td>
+              <div class="provider-name">Polar</div>
+              <div class="provider-meta">MoR 收单 · <span class="cn-no">不支持中国大陆卖家打款</span>（支持港澳台/新/印等 Stripe Connect 地区）</div>
+            </td>
+            <td>
+              <div class="rate-formula">5.0% + $0.50</div>
+              <div class="rate-note">Starter 免费档基准价；非美卡（国际卡）另加 +1.5%；另有月费档 Pro（$20/月，3.8%+$0.40）、Growth（$100/月，3.6%+$0.35）、Scale（$400/月，3.4%+$0.30）；Stripe 打款费透传，不支持 PayPal。</div>
+              <div class="source-line">
+                <span class="source-date">核查日期 2026-12-30</span>
+                <a href="https://polar.sh/resources/pricing" target="_blank" rel="noopener noreferrer">官方定价</a>
+                <a href="https://polar.sh/docs/merchant-of-record/supported-countries" target="_blank" rel="noopener noreferrer">支持地区</a>
+                <a href="https://polar.sh/docs/features/checkout/payment-methods" target="_blank" rel="noopener noreferrer">支付方式</a>
+              </div>
+            </td>
+            <td class="num-col" data-label="单笔费用"><span class="fee-primary">$2.00</span></td>
+            <td class="num-col" data-label="月总费用"><span class="fee-monthly">$200.00</span></td>
+            <td class="num-col" data-label="有效费率">
+              <div class="eff-wrap">
+                <span class="fee-primary">6.67%</span>
+                <div class="eff-bar-track"><div class="eff-bar-fill" style="width:66.7%"></div></div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. Payout / FX Leg Separate Section -->
+  <section id="payout-leg" class="section" aria-labelledby="payout-heading">
+    <h2 id="payout-heading">回款结汇腿（不可与收单腿同表排名）</h2>
+    <div class="callout-panel">
+      <strong>为什么必须单独分区？</strong>上方收单腿（Checkout / MoR）负责直接向海外消费者收款，费用涵盖国际卡组织通道费、拒付风控与全球税务合规；而下方的<strong>万里汇 WorldFirst</strong>（<span class="num">0.7%</span> 开发者提现/FX 封顶档）与<strong>连连国际 LianLian Global</strong>（<span class="num">0.3%</span> 标准平均提现费）属于<strong>回款结汇腿（Payout / FX）</strong>，用于接收应用商店（App Store / Google Play）、广告变现平台或上游收单机构<strong>扣费结算后的资金</strong>并提现结汇回国。两类路线处于上下游互补环节，不可与前端收单路线直接混表比低价。
+    </div>
+
+    <div class="table-shell">
+      <table class="fee-table" aria-describedby="payout-heading">
+        <thead>
+          <tr>
+            <th>回款结汇渠道</th>
+            <th>主体资格与适用场景</th>
+            <th>已核查提现 / FX 费率口径与官方来源</th>
+            <th class="num-col">按当前月流水估算提现费</th>
+          </tr>
+        </thead>
+        <tbody id="payout-tbody">
+          <tr>
+            <td>
+              <div class="provider-name">连连国际 LianLian Global</div>
+              <div class="provider-meta">回款结汇腿（<span class="num">leg: payout</span>）</div>
+            </td>
+            <td>
+              <div class="provider-meta"><span class="cn-ok">支持中国企业及持身份证公民在线注册</span>；全球收款账户覆盖 200+ 国家/地区、140+ 币种、190+ 平台。</div>
+            </td>
+            <td>
+              <div class="rate-formula">0.3%（标准平均提现费，固定费 $0）</div>
+              <div class="rate-note">官网口径：标准提现平均费率 0.3%，0 汇损（无外汇加点），0 开户/管理/入账费；部分平台 0.2% 封顶等活动属有条件优惠，非标准费率。</div>
+              <div class="source-line">
+                <span class="source-date">核查日期 2026-12-30</span>
+                <a href="https://global.lianlianpay.com" target="_blank" rel="noopener noreferrer">连连国际官网</a>
+              </div>
+            </td>
+            <td class="num-col" data-label="提现环节参考月费">
+              <div>
+                <div id="payout-ll-fee" class="fee-primary">$9.00</div>
+                <div class="metric-sub">仅提现环节（平均 0.3%）</div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="provider-name">万里汇 WorldFirst</div>
+              <div class="provider-meta">回款结汇腿（<span class="num">leg: payout</span>）</div>
+            </td>
+            <td>
+              <div class="provider-meta"><span class="cn-ok">支持中国大陆个人开发者注册</span>；覆盖应用商店与广告变现，官网指南注明平台代申报结汇不占个人年度 5 万美元额度（以签约账户协议为准）。</div>
+            </td>
+            <td>
+              <div class="rate-formula">0.7%（开发者提现 / FX 封顶档，固定费 $0）</div>
+              <div class="rate-note">开发者回款档提现费 0.7% 封顶（随量可降至 0），0 汇损，0 开户/入账/管理费。注：其经由蚂蚁国际 Antom 的全球收银台（Global Checkout）收单腿官方未公布单一公开费率（收单腿为待核实）。</div>
+              <div class="source-line">
+                <span class="source-date">核查日期 2026-12-30</span>
+                <a href="https://www.worldfirst.com.cn/static/developer/" target="_blank" rel="noopener noreferrer">开发者专页</a>
+                <a href="https://www.worldfirst.com.cn/static/contenthub/blog/2026-developer-overseas-payment-guide" target="_blank" rel="noopener noreferrer">2026 出海收款指南</a>
+                <a href="https://www.worldfirst.com.cn/static/platform/products/global-checkout/" target="_blank" rel="noopener noreferrer">全球收银台页</a>
+              </div>
+            </td>
+            <td class="num-col" data-label="提现环节参考月费">
+              <div>
+                <div id="payout-wf-fee" class="fee-primary">≤ $21.00</div>
+                <div class="metric-sub">仅提现环节（0.7% 封顶）</div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. Unverified Routes Section (feePercent === null) -->
+  <section id="unverified" class="section" aria-labelledby="unverified-heading">
+    <h2 id="unverified-heading">待核实路线区（官方无公开单一费率）</h2>
+    <p class="section-desc">以下 <span class="num">6</span> 家渠道在 <code>providers.json</code> 中 <span class="num">feePercent</span> 为 <span class="num">null</span>（按类目签约、分支付方式核定或一户一议报价）。遵循数据核查纪律，统一标注<strong>待核实（官方无公开单一费率）</strong>，不参与上方数值估算。</p>
+
+    <div class="table-shell">
+      <table class="fee-table" aria-describedby="unverified-heading">
+        <thead>
+          <tr>
+            <th>渠道名称与环节分类</th>
+            <th>费率状态</th>
+            <th>官方准入与计费背景说明（已核查口径）</th>
+            <th>官方来源与核查日期</th>
+          </tr>
+        </thead>
+        <tbody id="unverified-tbody">
+          <tr>
+            <td>
+              <div class="provider-name">支付宝直付通</div>
+              <div class="provider-meta">国内人民币路线（<span class="num">leg: domestic</span>）</div>
+            </td>
+            <td><div class="rate-unverified">待核实（官方无公开单一费率）</div></td>
+            <td>
+              <div class="provider-meta">按所签约支付产品计费，直付通模式本身不额外加收费用；需向官方或服务商确认所属类目费率。准入要求：大陆企业支付宝账号、同主体 ICP 许可证、注册资本不少于 500 万元人民币、营业执照满 180 天且签约主体与上架应用主体一致（邀约审核制）。</div>
+            </td>
+            <td>
+              <div class="source-line">
+                <span class="source-date">核查日期 2026-12-30</span>
+                <a href="https://opendocs.alipay.com/solution/0denvi" target="_blank" rel="noopener noreferrer">支付宝开放平台文档</a>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="provider-name">微信收付通</div>
+              <div class="provider-meta">国内人民币路线（<span class="num">leg: domestic</span>）</div>
+            </td>
+            <td><div class="rate-unverified">待核实（官方无公开单一费率）</div></td>
+            <td>
+              <div class="provider-meta">大陆主体路线；官方合作伙伴文档说明手续费可由平台或二级商户承担，无单一公开费率（具体类目费率需与官方/服务商确认）。注：官方文档未写明具体 ICP/EDI 证照要求，开通前服务商普通模式下不可已有特约商户。</div>
+            </td>
+            <td>
+              <div class="source-line">
+                <span class="source-date">核查日期 2026-12-30</span>
+                <a href="https://pay.weixin.qq.com/doc/v3/partner/4012086921" target="_blank" rel="noopener noreferrer">合作伙伴文档 1</a>
+                <a href="https://pay.weixin.qq.com/doc/v3/partner/4012086891" target="_blank" rel="noopener noreferrer">合作伙伴文档 2</a>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="provider-name">腾讯 TenPay Global</div>
+              <div class="provider-meta">收单路线（<span class="num">leg: checkout</span> · 非 MoR）</div>
+            </td>
+            <td><div class="rate-unverified">待核实（官方无公开单一费率）</div></td>
+            <td>
+              <div class="provider-meta">微信小程序全球收银台，官方文档未公布公开单一费率，需联系官方团队商务报价。支持新加坡、中国澳门、中国大陆、日本注册主体开通；消费者须为绑定非中国大陆手机号的微信用户，与境内微信支付独立开户结算。</div>
+            </td>
+            <td>
+              <div class="source-line">
+                <span class="source-date">核查日期 2026-12-30</span>
+                <a href="https://developers.weixin.qq.com/miniprogram/dev/platform-capabilities/business-capabilities/globalpay/intro.html?lang=en" target="_blank" rel="noopener noreferrer">小程序全球收银台文档</a>
+                <a href="https://www.tencent.com/tencent-launches-new-payment-solution-tenpay-global-checkout-enabling-weixin-mini-program-merchants-to-accept-local-payments-outside-of-the-chinese-mainland/" target="_blank" rel="noopener noreferrer">腾讯官方公告</a>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="provider-name">Antom (蚂蚁国际)</div>
+              <div class="provider-meta">全球收单网关（<span class="num">leg: checkout</span> · 非 MoR）</div>
+            </td>
+            <td><div class="rate-unverified">待核实（官方无公开单一费率）</div></td>
+            <td>
+              <div class="provider-meta">全球收单网关（含 Alipay+ 钱包网络，覆盖 300+ 支付方式、200+ 市场），无公开定价表，按商户报价。中国大陆主体可开通 Antom Business Account，但各支付方式的收单准入取决于商户主体属地（如支付宝钱包含大陆主体，微信支付仅限新/港/马/日主体，银联仅限港/美/新主体）。</div>
+            </td>
+            <td>
+              <div class="source-line">
+                <span class="source-date">核查日期 2026-12-30</span>
+                <a href="https://www.antom.com" target="_blank" rel="noopener noreferrer">Antom 官网</a>
+                <a href="https://docs.antom.com/ac/aba/aba_overview" target="_blank" rel="noopener noreferrer">企业账户概览</a>
+                <a href="https://docs.antom.com/payment_methods" target="_blank" rel="noopener noreferrer">支付方式准入</a>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="provider-name">PingPong</div>
+              <div class="provider-meta">跨境收款与回款腿（<span class="num">leg: payout</span>）</div>
+            </td>
+            <td><div class="rate-unverified">待核实（官方无公开单一费率）</div></td>
+            <td>
+              <div class="provider-meta">跨境电商与开发者收款/回款账户。官方新闻页提及 TikTok Shop 卖家提现 0.3% 封顶且 0 账户费，但属特定平台优惠而非通用公开标准费率。大陆个人与企业可开跨境收款账户；全球收单线适用于香港及海外主体企业（须合规审核）。</div>
+            </td>
+            <td>
+              <div class="source-line">
+                <span class="source-date">核查日期 2026-12-30</span>
+                <a href="https://www.pingpongx.com/zh/news/articles/261202170931282" target="_blank" rel="noopener noreferrer">官方新闻页 1</a>
+                <a href="https://www.pingpongx.com/zh/news/articles/2612211707528" target="_blank" rel="noopener noreferrer">官方新闻页 2</a>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="provider-name">Airwallex 空中云汇</div>
+              <div class="provider-meta">全球企业账户与回款腿（<span class="num">leg: payout</span>）</div>
+            </td>
+            <td><div class="rate-unverified">待核实（官方无公开单一费率）</div></td>
+            <td>
+              <div class="provider-meta">仅限企业申请。中国大陆企业可开户（中国区官方定价页 Explore 档免费，Accelerate 档 2,499 元人民币/月起），全球收款账户支持 70+ 国家与 20+ 币种原币入账；收单与发卡业务仅限非大陆主体，官方未公开大陆主体完整提现/换汇费率表。</div>
+            </td>
+            <td>
+              <div class="source-line">
+                <span class="source-date">核查日期 2026-12-30</span>
+                <a href="https://www.airwallex.com/cn/pricing" target="_blank" rel="noopener noreferrer">Airwallex 中国定价页</a>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. FAQ (Strictly 3 items) -->
+  <section id="faq" class="section" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">常见问题（FAQ）</h2>
+    <div class="faq-list">
+      <details class="faq-item" open>
+        <summary>
+          <span>为什么单笔订单金额越小，含固定费路线的有效费率越高？Stripe Managed Payments 的 3.5% 能直接当作总成本吗？</span>
+          <span class="faq-toggle-icon" aria-hidden="true"></span>
+        </summary>
+        <p class="faq-body">有效费率的计算公式为「月总费用 / 月总流水」。当渠道收取单笔固定费（如 <span class="num">$0.40</span> 或 <span class="num">$0.50</span>）时，单笔金额 <span class="num">$9</span> 下的 <span class="num">$0.50</span> 固定费单独就占去 <span class="num">5.56%</span>（且 Paddle 官方注明低于 <span class="num">$10</span> 的产品需定制定价）；而当单笔金额高于 <span class="num">$100</span> 时，Waffo Pancake（<span class="num">3.9% + $0.50</span>）的有效费率会反超 Dodo Payments（<span class="num">4.0% + $0.40</span>）。至于 Stripe Managed Payments，其 <span class="num">3.5%</span> 无单独固定费，仅代表 MoR 托管层费率，官方明确须叠加在标准 Stripe 收单处理费之上（美国示例为 <span class="num">2.9% + $0.30</span>，订阅 Billing 按量计费另可能加收 <span class="num">+0.7%</span>），因此不可将 <span class="num">3.5%</span> 直接视作最终落地总成本。</p>
+      </details>
+
+      <details class="faq-item" open>
+        <summary>
+          <span>为什么万里汇 WorldFirst（0.7%）与连连国际（0.3%）不能和 Paddle、Creem、Dodo 同表排名？</span>
+          <span class="faq-toggle-icon" aria-hidden="true"></span>
+        </summary>
+        <p class="faq-body">两类服务解决的是跨境资金链路的上下游不同环节。Paddle、Creem、Dodo Payments、Waffo Pancake、Polar 与 Stripe Managed Payments 属于前端<strong>收单腿（Checkout / MoR）</strong>，直接向终端买家发起银行卡或钱包扣款，并承担卡组织通道费、拒付处理与数字税代缴；万里汇 WorldFirst（开发者档提现费 <span class="num">0.7%</span> 封顶）与连连国际（标准平均提现费 <span class="num">0.3%</span>）属于后端<strong>回款结汇腿（Payout / FX）</strong>，用于把 App Store、Google Play、广告平台或上游收单机构已经扣完通道费的结算款提现结汇回国。将后端提现费与前端收单费混排对比会严重低估真实交易成本。</p>
+      </details>
+
+      <details class="faq-item" open>
+        <summary>
+          <span>为什么支付宝直付通、微信收付通、TenPay Global、Antom、PingPong、Airwallex 显示「待核实（官方无公开单一费率）」？选型还要核对什么？</span>
+          <span class="faq-toggle-icon" aria-hidden="true"></span>
+        </summary>
+        <p class="faq-body">这 <span class="num">6</span> 家渠道在官方文档或定价页中均未发布全站通用的单一公开标准费率（通常按经营类目、具体支付方式、签约主体属地或商务一户一议核定），因此本页严格标注「待核实（官方无公开单一费率）」，不引用非官方传闻。中国大陆开发者选型时还应重点核查三项指标：一是主体收款资格（如 Stripe Managed Payments 与 Polar 不支持中国大陆主体收款）；二是非本土卡与订阅附加费（如 Polar 与 Dodo Payments 对非美国际卡加收 <span class="num">+1.5%</span>，Dodo 订阅另加 <span class="num">+0.5%</span>）；三是提现门槛费与个人支付宝年度收款上限（如 Creem 银行提现最低 <span class="num">$7</span> 或 <span class="num">1%</span>，Waffo Pancake 提现 <span class="num">1%</span> 最低 <span class="num">$10</span>）。</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- 5. Disclaimer & Return to index.html -->
+  <section id="disclaimer" class="bottom-split" aria-labelledby="disclaimer-heading">
+    <div class="disclaimer-box">
+      <h2 id="disclaimer-heading">免责声明</h2>
+      <p>本收款费率计算器为独立、中立的开源参考工具，<strong>不构成任何财务、税务、外汇合规或法律建议</strong>，亦与表中任何支付服务商无商业推广或返佣合作。</p>
+      <p>页面所有费率、固定费状态与主体资格说明均严格依据本仓库 <span class="num">providers.json</span> 已核查官方页面口径（数据集核查日期：<span class="num">2026-12-30</span>）。实时测算按各渠道官方公开基础档公式计算，未自动叠加因买家卡属地触发的国际卡附加费、提现打款费、汇兑损益或退款拒付费用。各服务商定价与合规准入政策可能随时变动，<strong>签约与接入前请务必以各服务商官方最新页面与正式协议为准</strong>。</p>
+    </div>
+
+    <div class="return-box">
+      <h2>按主体与产品形态匹配完整路线</h2>
+      <p>费率只是选型维度之一。如果你还需要结合注册主体属地（大陆个人/企业、香港、新加坡、美国）、是否需要 MoR 税务代缴、原生 License Key 签发以及 Lemon Squeezy 迁移路径做综合筛选，可直接使用主检测器。</p>
+      <a class="cta-primary" href="index.html">
+        <span>前往收款路线检测器（index.html）</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>PayRoute Checker · 数据核查日期 <span class="num">2026-12-30</span> · 非财务建议，以各渠道官方页为准</div>
+    <div class="footer-links">
+      <a href="index.html">收款路线检测器（index.html）</a>
+      <a href="lemon-squeezy-qianyi.html">Lemon Squeezy 中文迁移指南</a>
+      <a href="lemon-squeezy-alternatives.html">Lemon Squeezy Alternatives</a>
+      <a href="mor-vs-stripe.html">MoR vs Stripe</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  // Verified dataset synced strictly with ./providers.json (checkedAt: 2026-12-30)
+  var DATASET_CHECKED_AT = "2026-12-30";
+
+  var PROVIDERS = [
+    {
+      id: "stripe-managed-payments",
+      name: "Stripe Managed Payments",
+      leg: "checkout",
+      mor: true,
+      feePercent: 3.5,
+      feeFixedUSD: null,
+      feeFixedStatus: "not-applicable",
+      stackedOnStandardProcessing: true,
+      cnSupported: false,
+      cnBadge: "不支持中国大陆主体",
+      cnDetail: "仅限 39 国支持名单（含美/澳/港/新），中国大陆不在官方支持属地内",
+      rateDisplay: "3.5%（无单独固定费 · not-applicable）",
+      noteZh: "仅按百分比计算 Managed Payments 层费用，无单独固定费。",
+      warnZh: "注意：3.5% 是叠加在标准 Stripe 收单处理费之上的（随卖家国家与支付方式浮动，美国示例另加 2.9% + $0.30；订阅 Billing 按量计费可能另加 +0.7%）；PayPal 订阅仅限欧洲卖家。",
+      verifiedAt: "2026-12-26",
+      sources: [
+        { label: "官方定价", url: "https://stripe.com/managed-payments/pricing" },
+        { label: "费率问答", url: "https://support.stripe.com/questions/stripe-managed-payments-pricing-and-payment-methods" },
+        { label: "支持地区", url: "https://docs.stripe.com/payments/managed-payments/eligibility#supported-business-locations" },
+        { label: "更新日志", url: "https://docs.stripe.com/payments/managed-payments/changelog" }
+      ]
+    },
+    {
+      id: "paddle",
+      name: "Paddle",
+      leg: "checkout",
+      mor: true,
+      feePercent: 5.0,
+      feeFixedUSD: 0.5,
+      feeFixedStatus: "stated",
+      stackedOnStandardProcessing: false,
+      cnSupported: true,
+      cnBadge: "中国大陆不在 28 项禁止名单",
+      cnDetail: "原则上可注册，具体大陆打款路径官方页未注明，可能需补充合规资料",
+      rateDisplay: "5.0% + $0.50",
+      noteZh: "Checkout 全包一口价：无国际卡、PayPal 或订阅附加费；低于 $10 的产品需联系官方定制报价。",
+      warnZh: "",
+      verifiedAt: "2026-12-26",
+      sources: [
+        { label: "官方定价", url: "https://www.paddle.com/pricing" },
+        { label: "国家名单", url: "https://www.paddle.com/help/legal/sanctions/which-countries-are-supported-by-paddle" },
+        { label: "对比说明", url: "https://www.paddle.com/compare/lemon-squeezy" }
+      ]
+    },
+    {
+      id: "polar",
+      name: "Polar",
+      leg: "checkout",
+      mor: true,
+      feePercent: 5.0,
+      feeFixedUSD: 0.5,
+      feeFixedStatus: "stated",
+      stackedOnStandardProcessing: false,
+      cnSupported: false,
+      cnBadge: "不支持中国大陆卖家打款",
+      cnDetail: "打款名单支持港澳台/新/印等 Stripe Connect 地区，大陆买家可买但大陆卖家无法收款",
+      rateDisplay: "5.0% + $0.50",
+      noteZh: "Starter 免费档基准价；非美卡（国际卡）另加 +1.5%；另有月费档 Pro（$20/月，3.8%+$0.40）、Growth（$100/月，3.6%+$0.35）、Scale（$400/月，3.4%+$0.30）；Stripe 打款费透传，不支持 PayPal。",
+      warnZh: "",
+      verifiedAt: "2026-12-26",
+      sources: [
+        { label: "官方定价", url: "https://polar.sh/resources/pricing" },
+        { label: "支持地区", url: "https://polar.sh/docs/merchant-of-record/supported-countries" },
+        { label: "支付方式", url: "https://polar.sh/docs/features/checkout/payment-methods" }
+      ]
+    },
+    {
+      id: "creem",
+      name: "Creem",
+      leg: "checkout",
+      mor: true,
+      feePercent: 3.9,
+      feeFixedUSD: 0.4,
+      feeFixedStatus: "stated",
+      stackedOnStandardProcessing: false,
+      cnSupported: true,
+      cnBadge: "支持中国大陆主体",
+      cnDetail: "143 国/地区名单含中国大陆与港澳台",
+      rateDisplay: "3.9% + $0.40",
+      noteZh: "无开户/月费、无国际卡附加费。提现另计：银行打款 7 USD/EUR 或 1% 取高，USDC 2%；大陆个人支持支付宝收款（单笔上限 5 万 CNY，年 30 万至 60 万 CNY），企业走本地银行。",
+      warnZh: "",
+      verifiedAt: "2026-12-27",
+      sources: [
+        { label: "官方定价", url: "https://www.creem.io/pricing" },
+        { label: "支持国家", url: "https://docs.creem.io/merchant-of-record/supported-countries" },
+        { label: "打款说明", url: "https://docs.creem.io/merchant-of-record/finance/payouts" },
+        { label: "迁移文档", url: "https://docs.creem.io/getting-started/migrate/lemon-squeezy" },
+        { label: "技术指南", url: "https://docs.creem.io/getting-started/migrate/lemon-squeezy/technical-guide" }
+      ]
+    },
+    {
+      id: "dodo-payments",
+      name: "Dodo Payments",
+      leg: "checkout",
+      mor: true,
+      feePercent: 4.0,
+      feeFixedUSD: 0.4,
+      feeFixedStatus: "stated",
+      stackedOnStandardProcessing: false,
+      cnSupported: true,
+      cnBadge: "支持中国大陆主体",
+      cnDetail: "177 国/地区名单含中国（按政府证件签发国判定资格）",
+      rateDisplay: "4.0% + $0.40",
+      noteZh: "美国本土卡/钱包标准价；国际卡另加 +1.5%，订阅或用量计费另加 +0.5%；官方文档注明 PayPal 新交易暂时不可用。打款满 $1,000 免费，未满收 $5。",
+      warnZh: "",
+      verifiedAt: "2026-12-28",
+      sources: [
+        { label: "官方定价", url: "https://dodopayments.com/pricing" },
+        { label: "支持地区", url: "https://docs.dodopayments.com/miscellaneous/accepted-countries-and-territories" },
+        { label: "支付方式", url: "https://docs.dodopayments.com/features/payment-methods" },
+        { label: "迁移指南", url: "https://docs.dodopayments.com/migrate-to-dodo" }
+      ]
+    },
+    {
+      id: "waffo-pancake",
+      name: "Waffo Pancake",
+      leg: "checkout",
+      mor: true,
+      feePercent: 3.9,
+      feeFixedUSD: 0.5,
+      feeFixedStatus: "stated",
+      stackedOnStandardProcessing: false,
+      cnSupported: true,
+      cnBadge: "支持中国大陆主体",
+      cnDetail: "官方打款覆盖中国大陆（银行卡或支付宝，支付宝单笔 5 万/年 30 万 CNY）、港/美/日/韩/新",
+      rateDisplay: "3.9% + $0.50",
+      noteZh: "银行卡与数字钱包为 3.9% + $0.50；微信支付与支付宝为 3.9% 无固定费（仅限一次性交易，微信单笔上限 3,000 CNY / $420）；暂不支持 PayPal。提现费 1%（最低 $10，提现额须超 $10）。",
+      warnZh: "",
+      verifiedAt: "2026-12-28",
+      sources: [
+        { label: "费率文档", url: "https://docs.waffo.ai/mor/fees" },
+        { label: "支付方式", url: "https://docs.waffo.ai/payments/methods" },
+        { label: "结算流程", url: "https://docs.waffo.ai/merchant/payout-flow" },
+        { label: "收款账户", url: "https://docs.waffo.ai/merchant/payout-accounts" },
+        { label: "迁移工具", url: "https://docs.waffo.ai/integrate/migrate" }
+      ]
+    },
+    {
+      id: "worldfirst",
+      name: "万里汇 WorldFirst",
+      leg: "payout",
+      mor: false,
+      feePercent: 0.7,
+      feeFixedUSD: 0,
+      feeFixedStatus: "stated",
+      verifiedAt: "2026-12-26",
+      sources: [
+        { label: "开发者专页", url: "https://www.worldfirst.com.cn/static/developer/" },
+        { label: "2026 出海收款指南", url: "https://www.worldfirst.com.cn/static/contenthub/blog/2026-developer-overseas-payment-guide" },
+        { label: "全球收银台页", url: "https://www.worldfirst.com.cn/static/platform/products/global-checkout/" }
+      ]
+    },
+    {
+      id: "lianlian-global",
+      name: "连连国际 LianLian Global",
+      leg: "payout",
+      mor: false,
+      feePercent: 0.3,
+      feeFixedUSD: 0,
+      feeFixedStatus: "stated",
+      verifiedAt: "2026-12-26",
+      sources: [
+        { label: "连连国际官网", url: "https://global.lianlianpay.com" }
+      ]
+    },
+    {
+      id: "alipay-zhifutong",
+      name: "支付宝直付通",
+      leg: "domestic",
+      mor: false,
+      feePercent: null,
+      feeFixedUSD: null,
+      feeFixedStatus: "unverified",
+      verifiedAt: "2026-12-27",
+      sources: [
+        { label: "支付宝开放平台文档", url: "https://opendocs.alipay.com/solution/0denvi" }
+      ]
+    },
+    {
+      id: "wechat-shoufutong",
+      name: "微信收付通",
+      leg: "domestic",
+      mor: false,
+      feePercent: null,
+      feeFixedUSD: null,
+      feeFixedStatus: "unverified",
+      verifiedAt: "2026-12-27",
+      sources: [
+        { label: "合作伙伴文档 1", url: "https://pay.weixin.qq.com/doc/v3/partner/4012086921" },
+        { label: "合作伙伴文档 2", url: "https://pay.weixin.qq.com/doc/v3/partner/4012086891" }
+      ]
+    },
+    {
+      id: "tenpay-global",
+      name: "腾讯 TenPay Global",
+      leg: "checkout",
+      mor: false,
+      feePercent: null,
+      feeFixedUSD: null,
+      feeFixedStatus: "unverified",
+      verifiedAt: "2026-12-26",
+      sources: [
+        { label: "小程序全球收银台文档", url: "https://developers.weixin.qq.com/miniprogram/dev/platform-capabilities/business-capabilities/globalpay/intro.html?lang=en" },
+        { label: "腾讯官方公告", url: "https://www.tencent.com/tencent-launches-new-payment-solution-tenpay-global-checkout-enabling-weixin-mini-program-merchants-to-accept-local-payments-outside-of-the-chinese-mainland/" }
+      ]
+    },
+    {
+      id: "antom",
+      name: "Antom (蚂蚁国际)",
+      leg: "checkout",
+      mor: false,
+      feePercent: null,
+      feeFixedUSD: null,
+      feeFixedStatus: "unverified",
+      verifiedAt: "2026-12-28",
+      sources: [
+        { label: "Antom 官网", url: "https://www.antom.com" },
+        { label: "企业账户概览", url: "https://docs.antom.com/ac/aba/aba_overview" },
+        { label: "支付方式准入", url: "https://docs.antom.com/payment_methods" }
+      ]
+    },
+    {
+      id: "pingpong",
+      name: "PingPong",
+      leg: "payout",
+      mor: false,
+      feePercent: null,
+      feeFixedUSD: null,
+      feeFixedStatus: "unverified",
+      verifiedAt: "2026-12-28",
+      sources: [
+        { label: "官方新闻页 1", url: "https://www.pingpongx.com/zh/news/articles/261202170931282" },
+        { label: "官方新闻页 2", url: "https://www.pingpongx.com/zh/news/articles/2612211707528" }
+      ]
+    },
+    {
+      id: "airwallex",
+      name: "Airwallex 空中云汇",
+      leg: "payout",
+      mor: false,
+      feePercent: null,
+      feeFixedUSD: null,
+      feeFixedStatus: "unverified",
+      verifiedAt: "2026-12-26",
+      sources: [
+        { label: "Airwallex 中国定价页", url: "https://www.airwallex.com/cn/pricing" }
+      ]
+    }
+  ];
+
+  var amountInput = document.getElementById("order-amount");
+  var txInput = document.getElementById("monthly-tx");
+  var cnOnlyInput = document.getElementById("cn-only");
+  var amtRadios = document.querySelectorAll('input[name="preset-amt"]');
+  var txRadios = document.querySelectorAll('input[name="preset-tx"]');
+
+  var sumVolumeEl = document.getElementById("sum-volume");
+  var sumFormulaEl = document.getElementById("sum-formula");
+  var sumBestAllinEl = document.getElementById("sum-best-allin");
+  var sumBestAllinSubEl = document.getElementById("sum-best-allin-sub");
+  var sumCountEl = document.getElementById("sum-count");
+  var checkoutTbody = document.getElementById("checkout-tbody");
+  var payoutLlFeeEl = document.getElementById("payout-ll-fee");
+  var payoutWfFeeEl = document.getElementById("payout-wf-fee");
+
+  function formatUSD(val) {
+    if (!isFinite(val)) return "$0.00";
+    return "$" + val.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function formatPerTxUSD(val) {
+    if (!isFinite(val)) return "$0.00";
+    var cents = Math.round(val * 100);
+    var diff = Math.abs(val * 100 - cents);
+    var maxDigits = diff > 0.001 ? 3 : 2;
+    return "$" + val.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: maxDigits
+    });
+  }
+
+  function formatPercent(val) {
+    if (!isFinite(val)) return "—";
+    return val.toFixed(2) + "%";
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function calcCheckoutRow(provider, amount, txCount) {
+    var hasOrder = amount > 0;
+    var fixedPart = provider.feeFixedStatus === "not-applicable" ? 0 : (provider.feeFixedUSD || 0);
+    var perTx = hasOrder ? (amount * (provider.feePercent / 100) + fixedPart) : 0;
+    var monthlyTotal = perTx * txCount;
+    var volume = amount * txCount;
+    var effectiveRate = volume > 0 ? (monthlyTotal / volume) * 100 : null;
+    return {
+      provider: provider,
+      perTx: perTx,
+      monthlyTotal: monthlyTotal,
+      effectiveRate: effectiveRate
+    };
+  }
+
+  function syncPresetRadios(radios, currentVal) {
+    for (var i = 0; i < radios.length; i++) {
+      radios[i].checked = Number(radios[i].value) === currentVal;
+    }
+  }
+
+  function render() {
+    var rawAmt = parseFloat(amountInput.value);
+    var rawTx = parseFloat(txInput.value);
+    var amount = isFinite(rawAmt) && rawAmt > 0 ? rawAmt : 0;
+    var txCount = isFinite(rawTx) && rawTx > 0 ? Math.floor(rawTx) : 0;
+    var cnOnly = cnOnlyInput.checked;
+
+    syncPresetRadios(amtRadios, amount);
+    syncPresetRadios(txRadios, txCount);
+
+    var grossVolume = amount * txCount;
+    sumVolumeEl.textContent = formatUSD(grossVolume);
+    sumFormulaEl.textContent = formatUSD(amount) + " × " + txCount.toLocaleString("en-US") + " 笔/月";
+
+    // Filter verified checkout routes (leg === "checkout" && feePercent !== null)
+    var checkoutList = [];
+    for (var i = 0; i < PROVIDERS.length; i++) {
+      var p = PROVIDERS[i];
+      if (p.leg === "checkout" && p.feePercent !== null) {
+        if (!cnOnly || p.cnSupported) {
+          checkoutList.push(calcCheckoutRow(p, amount, txCount));
+        }
+      }
+    }
+
+    // Sort ascending by monthlyTotal (tie-break by perTx, then feePercent, then name)
+    checkoutList.sort(function (a, b) {
+      if (Math.abs(a.monthlyTotal - b.monthlyTotal) > 1e-9) {
+        return a.monthlyTotal - b.monthlyTotal;
+      }
+      if (Math.abs(a.perTx - b.perTx) > 1e-9) {
+        return a.perTx - b.perTx;
+      }
+      if (a.provider.feePercent !== b.provider.feePercent) {
+        return a.provider.feePercent - b.provider.feePercent;
+      }
+      return a.provider.name.localeCompare(b.provider.name);
+    });
+
+    sumCountEl.textContent = checkoutList.length + " 家收单路线";
+
+    // Identify lowest all-in MoR route (not stacked on separate card acquiring fee)
+    var lowestAllIn = null;
+    for (var j = 0; j < checkoutList.length; j++) {
+      if (!checkoutList[j].provider.stackedOnStandardProcessing) {
+        lowestAllIn = checkoutList[j];
+        break;
+      }
+    }
+
+    if (lowestAllIn && grossVolume > 0) {
+      sumBestAllinEl.textContent = formatUSD(lowestAllIn.monthlyTotal);
+      sumBestAllinSubEl.textContent = lowestAllIn.provider.name + " · 有效费率 " + formatPercent(lowestAllIn.effectiveRate);
+    } else if (lowestAllIn) {
+      sumBestAllinEl.textContent = "$0.00";
+      sumBestAllinSubEl.textContent = "请输入大于 0 的金额与笔数";
+    } else {
+      sumBestAllinEl.textContent = "—";
+      sumBestAllinSubEl.textContent = "无匹配路线";
+    }
+
+    // Render checkout table rows
+    var rowsHtml = "";
+    for (var k = 0; k < checkoutList.length; k++) {
+      var item = checkoutList[k];
+      var prov = item.provider;
+      var isBestAllIn = lowestAllIn && prov.id === lowestAllIn.provider.id;
+      var rankLabel = "#" + (k + 1);
+      var effText = item.effectiveRate !== null ? formatPercent(item.effectiveRate) : "—";
+      var barWidth = item.effectiveRate !== null ? Math.min(100, Math.max(4, item.effectiveRate * 10)) : 0;
+
+      var dynamicHint = "";
+      if (prov.id === "paddle" && amount > 0 && amount < 10) {
+        dynamicHint = "（当前输入单笔低于 $10：Paddle 官方定价页注明低于 $10 产品需联系定制报价）";
+      }
+
+      var sourcesHtml = '<span class="source-date">核查日期 ' + escapeHtml(DATASET_CHECKED_AT) + "</span>";
+      for (var s = 0; s < prov.sources.length; s++) {
+        sourcesHtml += ' <a href="' + escapeHtml(prov.sources[s].url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(prov.sources[s].label) + "</a>";
+      }
+
+      rowsHtml +=
+        '<tr class="' + (isBestAllIn ? "is-lowest-allin" : "") + '">' +
+          '<td><span class="rank-num ' + (k === 0 ? "rank-first" : "") + '">' + rankLabel + "</span></td>" +
+          "<td>" +
+            '<div class="provider-name">' + escapeHtml(prov.name) + "</div>" +
+            '<div class="provider-meta">MoR 收单 · <span class="' + (prov.cnSupported ? "cn-ok" : "cn-no") + '">' + escapeHtml(prov.cnBadge) + "</span>（" + escapeHtml(prov.cnDetail) + "）</div>" +
+          "</td>" +
+          "<td>" +
+            '<div class="rate-formula">' + escapeHtml(prov.rateDisplay) + "</div>" +
+            '<div class="rate-note">' +
+              escapeHtml(prov.noteZh + dynamicHint) +
+              (prov.warnZh ? '<span class="rate-warn">' + escapeHtml(prov.warnZh) + "</span>" : "") +
+            "</div>" +
+            '<div class="source-line">' + sourcesHtml + "</div>" +
+          "</td>" +
+          '<td class="num-col" data-label="单笔费用"><span class="fee-primary">' + formatPerTxUSD(item.perTx) + "</span></td>" +
+          '<td class="num-col" data-label="月总费用"><span class="fee-monthly">' + formatUSD(item.monthlyTotal) + "</span></td>" +
+          '<td class="num-col" data-label="有效费率">' +
+            '<div class="eff-wrap">' +
+              '<span class="fee-primary">' + effText + "</span>" +
+              '<div class="eff-bar-track"><div class="eff-bar-fill ' + (prov.stackedOnStandardProcessing ? "layered" : "") + '" style="width:' + barWidth.toFixed(1) + '%"></div></div>' +
+            "</div>" +
+          "</td>" +
+        "</tr>";
+    }
+
+    checkoutTbody.innerHTML = rowsHtml;
+
+    // Update isolated Payout / FX reference fees (LianLian 0.3%, WorldFirst <= 0.7%)
+    var llFee = grossVolume * 0.003;
+    var wfFee = grossVolume * 0.007;
+    payoutLlFeeEl.textContent = formatUSD(llFee);
+    payoutWfFeeEl.textContent = "≤ " + formatUSD(wfFee);
+  }
+
+  amountInput.addEventListener("input", render);
+  txInput.addEventListener("input", render);
+  cnOnlyInput.addEventListener("change", render);
+
+  for (var i = 0; i < amtRadios.length; i++) {
+    amtRadios[i].addEventListener("change", function (e) {
+      if (e.target.checked) {
+        amountInput.value = e.target.value;
+        render();
+      }
+    });
+  }
+
+  for (var j = 0; j < txRadios.length; j++) {
+    txRadios[j].addEventListener("change", function (e) {
+      if (e.target.checked) {
+        txInput.value = e.target.value;
+        render();
+      }
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

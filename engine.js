@@ -56,7 +56,7 @@
         if (p.paypalSubscriptions === true) { score += 10; reasons.push('Supports PayPal subscriptions going forward.'); }
         else if (p.paypalSubscriptions === false && p.leg === 'checkout') score -= 8;
       }
-      if (input.currentProvider === 'lemon-squeezy' && p.lemonMigration) {
+      if (input.currentProvider === 'lemon-squeezy' && p.lemonMigration && p.lemonMigration !== 'not-applicable' && p.lemonMigration !== 'none-stated') {
         score += 12; reasons.push('Lemon Squeezy migration path: ' + p.lemonMigration);
       }
       if (p.feePercent != null) {

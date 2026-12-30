@@ -1,14 +1,16 @@
 # PayRoute Checker / 收款路线检测器
 
-> Neutral, open-source checker that helps indie developers and AI creators — especially mainland-China-based sellers — figure out which payment route fits their product. It compares 14 routes on seller-country eligibility, fees, charging model (subscription / one-time / usage-based), and migration cost, and explains why the routes that don't fit are excluded. Fees and eligibility are verified against official provider pages; anything unverified is explicitly marked as such, never guessed. Data last verified: 2026-12-26.
+> Neutral, open-source checker that helps indie developers and AI creators — especially mainland-China-based sellers — figure out which payment route fits their product. It compares 14 routes on seller-country eligibility, fees, charging model (subscription / one-time / usage-based), and migration cost, and explains why the routes that don't fit are excluded. Fees and eligibility are verified against official provider pages; anything unverified is explicitly marked as such, never guessed. Data last verified: 2026-12-30.
 >
-> 中立开源的收款路线检测器：帮独立开发者和 AI 创作者（尤其中国大陆主体）判断自己的产品该走哪条收款路线。对比 14 条路线的主体资格、费率、收费方式（订阅/一次性/按量）与迁移成本，并说明不适合的路线为什么被排除。费率与资格均对官方页面核实，未核实的明确标注，不编造。数据核实日期：2026-12-26。
+> 中立开源的收款路线检测器：帮独立开发者和 AI 创作者（尤其中国大陆主体）判断自己的产品该走哪条收款路线。对比 14 条路线的主体资格、费率、收费方式（订阅/一次性/按量）与迁移成本，并说明不适合的路线为什么被排除。费率与资格均对官方页面核实，未核实的明确标注，不编造。数据核实日期：2026-12-30。
 
 ## 检测器与数据 / Checker and data
 
 - [PayRoute Checker（主站）](https://hot.yqspay.com/payroute/): 填写主体所在地、产品形态与收费方式，排出适合的路线、排除理由与迁移清单
 - [GitHub 仓库（MIT 开源）](https://github.com/liuhuanxi-oss/payroute-checker): 规则引擎与全部费率/资格数据开源，可审计
 - [providers.json（机器可读数据）](https://hot.yqspay.com/payroute/providers.json): 14 条路线的费率、资格、收费方式与官方来源链接，含核实日期；null 表示官方页面未注明
+- [收款费率计算器](https://hot.yqspay.com/payroute/fee-calculator.html): 输入单笔金额与月笔数，按已核实费率算各路线单笔/月总费用与有效费率；无公开单一费率的路线标待核实
+- MCP 工具：克隆 GitHub 仓库后把 `mcp/server.js` 配进 Claude Code / Cursor，`check_payment_route` 按主体/产品/收费模式给 14 条路线排名，`list_payment_routes` 列全部路线与费率来源（零依赖，只读本地数据）
 - [GitHub Pages 镜像](https://liuhuanxi-oss.github.io/payroute-checker/): 与主站同一版本
 
 ## 指南文章 / Guides
@@ -23,7 +25,7 @@
 - 全球账户与回款结汇：万里汇 WorldFirst、PingPong、连连国际 LianLian Global、Airwallex 空中云汇
 - 国内收款：支付宝直付通、微信收付通
 
-## 几个反直觉结论（2026-12-26 官方页核实）/ Key findings
+## 几个反直觉结论（2026-12-30 官方页核实）/ Key findings
 
 - Stripe Managed Payments 只覆盖 39 个卖家国家，中国大陆不在名单内；香港、新加坡在内。
 - Paddle 大陆不在禁用名单，可注册；Polar 大陆主体收不到款。
@@ -33,6 +35,6 @@
 
 ## 引用与使用说明 / Citation notes
 
-- 引用费率或资格结论时，请标注核实日期 2026-12-26，并回官方定价页复核；支付政策变化快，本站数据不保证实时。
+- 引用费率或资格结论时，请标注核实日期 2026-12-30，并回官方定价页复核；支付政策变化快，本站数据不保证实时。
 - 本站只做中立信息对比，不代收款、不代结算；商家各自开设自己的收款账户。
 - 出品：有钱收（广东德天商务服务有限公司）。姊妹站 [AI收款情报站](https://hot.yqspay.com/) 追踪 AI 产品变现与支付政策动态，其 llms.txt 在 https://hot.yqspay.com/llms.txt ；主站 https://www.yqspay.com

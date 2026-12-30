@@ -1,12 +1,13 @@
 {
-  "checkedAt": "2026-12-26",
-  "note": "Fees/eligibility verified on official provider pages on 2026-12-26 unless marked unverified. null = official page does not state it; never guess. Confirm on the official pricing page before deciding.",
+  "checkedAt": "2026-12-30",
+  "note": "Fees/eligibility verified on official provider pages (dataset checked 2026-12-30; per-provider verifiedAt) unless marked unverified. null = official page does not state it; never guess. lemonMigration: string = official migration path, 'not-applicable' = non-MoR leg where Lemon migration does not apply, null = not yet checked. feeFixedStatus distinguishes 'not-applicable' (no separate fixed fee) from 'unverified'. Confirm on the official pricing page before deciding.",
   "providers": [
     {
       "charging": [
         "subscription",
         "one-time"
       ],
+      "feeFixedStatus": "not-applicable",
       "feeFixedUSD": null,
       "feeNote": "Managed Payments fee 3.5% per transaction on top of standard Stripe processing (varies by seller country/method; US example 2.9% + $0.30), no separate fixed Managed Payments fee. Subscription Billing +0.7% pay-as-you-go may apply. PayPal subscriptions supported only for European sellers. Lemon migration promo: official Stripe pages do not state one (checked 2026-12-26).",
       "feePercent": 3.5,
@@ -22,16 +23,16 @@
         "digital"
       ],
       "sellerCountries": {
-        "mode": "allowlist-39",
+        "knownExcluded": [
+          "CN"
+        ],
         "knownIncluded": [
           "US",
           "AU",
           "HK",
           "SG"
         ],
-        "knownExcluded": [
-          "CN"
-        ],
+        "mode": "allowlist-39",
         "note": "39 countries (official changelog 2026-04-22). HK/SG confirmed via regional pricing pages. CN is not listed among supported business locations on the official eligibility page (checked 2026-12-26)."
       },
       "sources": [
@@ -47,6 +48,7 @@
         "subscription",
         "one-time"
       ],
+      "feeFixedStatus": "stated",
       "feeFixedUSD": 0.5,
       "feeNote": "5% + $0.50 per Checkout transaction, all-inclusive: no extra fee for international cards, PayPal, or subscriptions (official pricing). Products under $10 need bespoke pricing.",
       "feePercent": 5.0,
@@ -62,11 +64,11 @@
         "digital"
       ],
       "sellerCountries": {
-        "mode": "most-except-unsupported-list",
+        "knownExcluded": [],
         "knownIncluded": [
           "CN"
         ],
-        "knownExcluded": [],
+        "mode": "most-except-unsupported-list",
         "note": "Official unsupported list has 28 entries; China is not on it, so CN sellers can register in principle. Exact CN payout path not stated on that page; extra compliance info may be required (checked 2026-12-26)."
       },
       "sources": [
@@ -82,6 +84,7 @@
         "one-time",
         "usage"
       ],
+      "feeFixedStatus": "stated",
       "feeFixedUSD": 0.5,
       "feeNote": "Starter free: 5% + $0.50, +1.5% international (non-US) cards. Pro $20/mo 3.8%+$0.40; Growth $100/mo 3.6%+$0.35; Scale $400/mo 3.4%+$0.30. Payout fees passed through (Stripe). PayPal not supported, no timeline (official docs).",
       "feePercent": 5.0,
@@ -97,16 +100,16 @@
         "digital"
       ],
       "sellerCountries": {
-        "mode": "payout-list",
+        "knownExcluded": [
+          "CN"
+        ],
         "knownIncluded": [
           "HK",
           "IN",
           "SG",
           "TW"
         ],
-        "knownExcluded": [
-          "CN"
-        ],
+        "mode": "payout-list",
         "note": "Official supported-countries page: payout via Stripe Connect Express to listed countries incl. Hong Kong, Macao, Taiwan, India, Singapore; China mainland not listed — CN buyers can buy, CN sellers cannot be paid out (checked 2026-12-26)."
       },
       "sources": [
@@ -122,12 +125,13 @@
         "one-time",
         "usage"
       ],
+      "feeFixedStatus": "stated",
       "feeFixedUSD": 0.4,
       "feeNote": "3.9% + $0.40 per successful transaction, no setup/monthly fees, no international card fees (official pricing). Payout: bank 7 USD/EUR or 1% whichever higher; USDC 2%. CN individuals paid via Alipay (50,000 CNY/payout, 300,000-600,000 CNY/year), CN companies via local bank.",
       "feePercent": 3.9,
       "id": "creem",
       "leg": "checkout",
-      "lemonMigration": null,
+      "lemonMigration": "Official migration path (checked 2026-12-27): Creem team migrates products/discount codes/customers, first month 0 processing fee; subscriptions migrate around renewal dates, stored cards cannot migrate yet (subscribers re-enter card once on Creem); CLI/agent self-serve paths exist.",
       "licenseKeys": true,
       "mor": true,
       "name": "Creem",
@@ -137,21 +141,23 @@
         "digital"
       ],
       "sellerCountries": {
-        "mode": "list-143",
+        "knownExcluded": [],
         "knownIncluded": [
           "CN",
           "HK",
           "TW"
         ],
-        "knownExcluded": [],
+        "mode": "list-143",
         "note": "Official docs: merchants in 143 countries/territories incl. China, Hong Kong, Macao, Taiwan (checked 2026-12-26)."
       },
       "sources": [
         "https://www.creem.io/pricing",
         "https://docs.creem.io/merchant-of-record/supported-countries",
-        "https://docs.creem.io/merchant-of-record/finance/payouts"
+        "https://docs.creem.io/merchant-of-record/finance/payouts",
+        "https://docs.creem.io/getting-started/migrate/lemon-squeezy",
+        "https://docs.creem.io/getting-started/migrate/lemon-squeezy/technical-guide"
       ],
-      "verifiedAt": "2026-12-26"
+      "verifiedAt": "2026-12-27"
     },
     {
       "charging": [
@@ -159,12 +165,13 @@
         "one-time",
         "usage"
       ],
+      "feeFixedStatus": "stated",
       "feeFixedUSD": 0.4,
       "feeNote": "Standard 4% + $0.40 US domestic cards/wallets; +1.5% international, +0.5% subscriptions/usage, PayPal +3% on pricing page BUT official docs say PayPal temporarily unavailable for new transactions (checked 2026-12-26). Payout free, $5 under $1,000.",
       "feePercent": 4.0,
       "id": "dodo-payments",
       "leg": "checkout",
-      "lemonMigration": null,
+      "lemonMigration": "Official dodo-migrate CLI (checked 2026-12-28): migrates products/prices (incl. trials), customers, discount codes and license keys (customer/product mapping, activation limits, expiry; disabled/expired keys skipped by default). Does NOT migrate subscriptions, payment history or stored cards — existing subscribers/cards use the separate Subscription Migration path; license-key activation state does not migrate, customers re-activate.",
       "licenseKeys": true,
       "mor": true,
       "name": "Dodo Payments",
@@ -174,22 +181,23 @@
         "digital"
       ],
       "sellerCountries": {
-        "mode": "list-177-by-id-country",
+        "knownExcluded": [],
         "knownIncluded": [
           "CN",
           "HK",
           "TW",
           "SG"
         ],
-        "knownExcluded": [],
+        "mode": "list-177-by-id-country",
         "note": "Official docs: 177 accepted countries/territories incl. China; eligibility by government-ID issuing country (directors/beneficial owners for entities), payouts only to listed countries (checked 2026-12-26)."
       },
       "sources": [
         "https://dodopayments.com/pricing",
         "https://docs.dodopayments.com/miscellaneous/accepted-countries-and-territories",
-        "https://docs.dodopayments.com/features/payment-methods"
+        "https://docs.dodopayments.com/features/payment-methods",
+        "https://docs.dodopayments.com/migrate-to-dodo"
       ],
-      "verifiedAt": "2026-12-26"
+      "verifiedAt": "2026-12-28"
     },
     {
       "charging": [
@@ -197,12 +205,13 @@
         "one-time",
         "usage"
       ],
+      "feeFixedStatus": "stated",
       "feeFixedUSD": 0.5,
       "feeNote": "Cards/digital wallets 3.9% + $0.50; WeChat Pay/Alipay 3.9% no fixed fee, one-time only (not subscriptions; WeChat cap CNY 3,000 / $420 per order). Payout 1% min $10 fee, payout must exceed $10. No native license-key issuance stated — generate in your system via webhook. PayPal not supported yet (official).",
       "feePercent": 3.9,
       "id": "waffo-pancake",
       "leg": "checkout",
-      "lemonMigration": null,
+      "lemonMigration": "Official @waffo/pancake-migrate CLI (checked 2026-12-28): copies product catalog only — products/prices (one product per variant), billing cycles, tax categories, discount codes — into an unpublished test version (dry-run first). Does NOT migrate active subscriptions, customers, payment methods, license keys or file downloads; existing subscribers must re-subscribe on Pancake, run both in parallel during transition. Tax semantics need manual acknowledgement.",
       "licenseKeys": false,
       "mor": true,
       "name": "Waffo Pancake",
@@ -212,7 +221,7 @@
         "digital"
       ],
       "sellerCountries": {
-        "mode": "payout-corridors",
+        "knownExcluded": [],
         "knownIncluded": [
           "CN",
           "HK",
@@ -221,27 +230,29 @@
           "KR",
           "SG"
         ],
-        "knownExcluded": [],
+        "mode": "payout-corridors",
         "note": "Official payout coverage: mainland China (bank card or Alipay; Alipay 50,000 CNY/payout, 300,000 CNY/person/year), Hong Kong, US, Japan, Korea, Singapore (checked 2026-12-26)."
       },
       "sources": [
         "https://docs.waffo.ai/mor/fees",
         "https://docs.waffo.ai/payments/methods",
         "https://docs.waffo.ai/merchant/payout-flow",
-        "https://docs.waffo.ai/merchant/payout-accounts"
+        "https://docs.waffo.ai/merchant/payout-accounts",
+        "https://docs.waffo.ai/integrate/migrate"
       ],
-      "verifiedAt": "2026-12-26"
+      "verifiedAt": "2026-12-28"
     },
     {
       "charging": [
         "one-time"
       ],
+      "feeFixedStatus": "unverified",
       "feeFixedUSD": null,
       "feeNote": "No public single rate on official docs (checked 2026-12-26); pricing via TenPay Global team (tenpayglobal_cko@tencent.com per official doc). Fee null = unverified, never guess.",
       "feePercent": null,
       "id": "tenpay-global",
       "leg": "checkout",
-      "lemonMigration": null,
+      "lemonMigration": "not-applicable",
       "licenseKeys": false,
       "mor": false,
       "name": "腾讯 TenPay Global",
@@ -253,13 +264,14 @@
         "saas"
       ],
       "sellerCountries": {
-        "mode": "allowlist-4",
+        "knownExcluded": [],
         "knownIncluded": [
           "SG",
           "MO",
           "CN",
           "JP"
         ],
+        "mode": "allowlist-4",
         "note": "Merchant entities registered in Singapore, Macau, China or Japan can activate (official WeChat developer doc, edited 2026-07-21, checked 2026-12-26); more regions planned. Consumers must be WeChat users with non-mainland-China phone numbers; Mini Program scenario; wallets/local real-time payments/cards. Separate KYC/settlement from WeChat Pay."
       },
       "sources": [
@@ -274,12 +286,13 @@
         "one-time",
         "usage"
       ],
+      "feeFixedStatus": "stated",
       "feeFixedUSD": 0,
       "feeNote": "Global account + global checkout (via Antom, Ant International): 300+ payment methods, 200+ countries/regions, 140+ currencies, subscription payments supported (official global-checkout page, checked 2026-12-26); global-checkout pricing not published as a single rate (null for that leg). Developer payout/FX tier: withdrawal fee capped at 0.7%, can go to 0 by volume; 0 FX markup; 0 account/inbound/management fees per official guide. Personal developer registration supported; FX declaration via platform, does not consume personal USD 50k quota (official guide; confirm in account agreement).",
       "feePercent": 0.7,
       "id": "worldfirst",
       "leg": "payout",
-      "lemonMigration": null,
+      "lemonMigration": "not-applicable",
       "licenseKeys": false,
       "mor": false,
       "name": "万里汇 WorldFirst",
@@ -291,11 +304,11 @@
         "digital"
       ],
       "sellerCountries": {
-        "mode": "cn-developers",
+        "knownExcluded": [],
         "knownIncluded": [
           "CN"
         ],
-        "knownExcluded": [],
+        "mode": "cn-developers",
         "note": "Global positioning: multi-currency World Account (collect 20+ currencies, pay 210+ countries/territories per official site) plus Antom global checkout 200+ countries/regions, 300+ methods, 140+ currencies. Developer tier covers app stores and ad monetization (official pages, checked 2026-12-26)."
       },
       "sources": [
@@ -311,12 +324,13 @@
         "one-time",
         "usage"
       ],
+      "feeFixedStatus": "unverified",
       "feeFixedUSD": null,
-      "feeNote": "Domestic China route; fee depends on category/negotiation — official public page does not state a single rate (checked 2026-12-26), confirm with the provider/service partner.",
+      "feeNote": "Domestic China route; charged per signed payment product, the Zhifutong model itself adds no extra fee (official solution page, checked 2026-12-27). No single public rate — feePercent null = unverified, confirm your category rate with the provider/service partner.",
       "feePercent": null,
       "id": "alipay-zhifutong",
       "leg": "domestic",
-      "lemonMigration": null,
+      "lemonMigration": "not-applicable",
       "licenseKeys": false,
       "mor": false,
       "name": "支付宝直付通",
@@ -336,10 +350,12 @@
           "CN"
         ],
         "mode": "cn-entity",
-        "note": "Mainland entity route; exact applicant requirements unverified in this dataset."
+        "note": "Mainland entity route. Official admission (checked 2026-12-27): verified Alipay enterprise account + ICP license under the same entity + registered capital >= CNY 5,000,000 + business license registered >180 days + contracting entity matches the listed app entity; invitation/review based."
       },
-      "sources": [],
-      "verifiedAt": "2026-12-26"
+      "sources": [
+        "https://opendocs.alipay.com/solution/0denvi"
+      ],
+      "verifiedAt": "2026-12-27"
     },
     {
       "charging": [
@@ -347,12 +363,13 @@
         "one-time",
         "usage"
       ],
+      "feeFixedStatus": "unverified",
       "feeFixedUSD": null,
-      "feeNote": "Domestic China route; fee depends on category/negotiation — official public page does not state a single rate (checked 2026-12-26), confirm with the provider/service partner.",
+      "feeNote": "Domestic China route; handling fee can be borne by the platform or the secondary merchant (official partner docs, checked 2026-12-27). No single public rate — feePercent null = unverified, confirm your category rate with the provider/service partner.",
       "feePercent": null,
       "id": "wechat-shoufutong",
       "leg": "domestic",
-      "lemonMigration": null,
+      "lemonMigration": "not-applicable",
       "licenseKeys": false,
       "mor": false,
       "name": "微信收付通",
@@ -372,74 +389,80 @@
           "CN"
         ],
         "mode": "cn-entity",
-        "note": "Mainland entity route; exact applicant requirements unverified in this dataset."
-      },
-      "sources": [],
-      "verifiedAt": "2026-12-26"
-    },
-    {
-      "id": "pingpong",
-      "name": "PingPong",
-      "leg": "payout",
-      "mor": false,
-      "licenseKeys": false,
-      "paypalSubscriptions": false,
-      "charging": [
-        "subscription",
-        "one-time",
-        "usage"
-      ],
-      "productTypes": [
-        "app",
-        "game",
-        "saas",
-        "digital"
-      ],
-      "feePercent": null,
-      "feeFixedUSD": null,
-      "feeNote": "Cross-border collection/payout leg. TikTok Shop seller withdrawal capped 0.3% with 0 account fees (official news page, platform-specific promo, not standard rate). No single public standard rate — unverified.",
-      "lemonMigration": null,
-      "sellerCountries": {
-        "mode": "cn-and-global",
-        "knownIncluded": [
-          "CN"
-        ],
-        "knownExcluded": [],
-        "note": "Mainland individuals/enterprises can open collection accounts; global acquiring line may need HK/overseas entity (not itemized on official page, re-verify)."
+        "note": "Mainland entity route. Official partner docs (checked 2026-12-27) do not state specific ICP/EDI license requirements — unverified, do not assume; before activation the service provider must not already have sub-merchants under the ordinary service-provider model."
       },
       "sources": [
-        "https://www.pingpongx.com"
+        "https://pay.weixin.qq.com/doc/v3/partner/4012086921",
+        "https://pay.weixin.qq.com/doc/v3/partner/4012086891"
       ],
-      "verifiedAt": "2026-12-26"
+      "verifiedAt": "2026-12-27"
     },
     {
-      "id": "lianlian-global",
-      "name": "连连国际 LianLian Global",
-      "leg": "payout",
-      "mor": false,
-      "licenseKeys": false,
-      "paypalSubscriptions": false,
       "charging": [
         "subscription",
         "one-time",
         "usage"
       ],
+      "feeFixedStatus": "unverified",
+      "feeFixedUSD": null,
+      "feeNote": "Cross-border collection/payout leg. TikTok Shop seller withdrawal capped 0.3% with 0 account fees (official news page, platform-specific promo, not standard rate). No single public standard rate — unverified.",
+      "feePercent": null,
+      "id": "pingpong",
+      "leg": "payout",
+      "lemonMigration": "not-applicable",
+      "licenseKeys": false,
+      "mor": false,
+      "name": "PingPong",
+      "paypalSubscriptions": false,
       "productTypes": [
         "app",
         "game",
         "saas",
         "digital"
       ],
-      "feePercent": 0.3,
-      "feeFixedUSD": 0,
-      "feeNote": "Global collection accounts: 200+ countries/regions, 140+ currencies, 190+ marketplaces (official site). Standard withdrawal avg 0.3%, no FX markup, no account/management/inbound fees; platform promos (0.2% caps etc.) are conditional, not standard.",
-      "lemonMigration": null,
       "sellerCountries": {
-        "mode": "cn-and-global",
+        "knownExcluded": [],
         "knownIncluded": [
           "CN"
         ],
+        "mode": "cn-and-global",
+        "note": "Mainland individuals/enterprises can open cross-border collection accounts; the global acquiring line applies to Hong Kong and overseas entity enterprises (official site wording, checked 2026-12-28), subject to compliance review. Multi-currency settlement; CNY settlement in some scenarios per entity/account/review."
+      },
+      "sources": [
+        "https://www.pingpongx.com/zh/news/articles/261202170931282",
+        "https://www.pingpongx.com/zh/news/articles/2612211707528"
+      ],
+      "verifiedAt": "2026-12-28"
+    },
+    {
+      "charging": [
+        "subscription",
+        "one-time",
+        "usage"
+      ],
+      "feeFixedStatus": "stated",
+      "feeFixedUSD": 0,
+      "feeNote": "Global collection accounts: 200+ countries/regions, 140+ currencies, 190+ marketplaces (official site). Standard withdrawal avg 0.3%, no FX markup, no account/management/inbound fees; platform promos (0.2% caps etc.) are conditional, not standard.",
+      "feePercent": 0.3,
+      "id": "lianlian-global",
+      "leg": "payout",
+      "lemonMigration": "not-applicable",
+      "licenseKeys": false,
+      "mor": false,
+      "name": "连连国际 LianLian Global",
+      "paypalSubscriptions": false,
+      "productTypes": [
+        "app",
+        "game",
+        "saas",
+        "digital"
+      ],
+      "sellerCountries": {
         "knownExcluded": [],
+        "knownIncluded": [
+          "CN"
+        ],
+        "mode": "cn-and-global",
         "note": "Enterprises and Chinese citizens with ID can register online (official site)."
       },
       "sources": [
@@ -448,36 +471,37 @@
       "verifiedAt": "2026-12-26"
     },
     {
-      "id": "airwallex",
-      "name": "Airwallex 空中云汇",
-      "leg": "payout",
-      "mor": false,
-      "licenseKeys": false,
-      "paypalSubscriptions": false,
       "charging": [
         "subscription",
         "one-time",
         "usage"
       ],
+      "feeFixedStatus": "unverified",
+      "feeFixedUSD": null,
+      "feeNote": "Global business account: collection accounts 70+ countries, 20+ currencies same-currency inbound (official blog). Mainland China enterprises can apply (Explore free, Accelerate from CNY 2,499/mo, official CN pricing); acquiring/cards only for non-mainland entities. No public full fee table for mainland entities — unverified.",
+      "feePercent": null,
+      "id": "airwallex",
+      "leg": "payout",
+      "lemonMigration": "not-applicable",
+      "licenseKeys": false,
+      "mor": false,
+      "name": "Airwallex 空中云汇",
+      "paypalSubscriptions": false,
       "productTypes": [
         "app",
         "game",
         "saas",
         "digital"
       ],
-      "feePercent": null,
-      "feeFixedUSD": null,
-      "feeNote": "Global business account: collection accounts 70+ countries, 20+ currencies same-currency inbound (official blog). Mainland China enterprises can apply (Explore free, Accelerate from CNY 2,499/mo, official CN pricing); acquiring/cards only for non-mainland entities. No public full fee table for mainland entities — unverified.",
-      "lemonMigration": null,
       "sellerCountries": {
-        "mode": "enterprise-global",
+        "knownExcluded": [],
         "knownIncluded": [
           "CN",
           "HK",
           "SG",
           "US"
         ],
-        "knownExcluded": [],
+        "mode": "enterprise-global",
         "note": "Businesses only; acquiring restricted by entity region (official pricing footnotes)."
       },
       "sources": [
@@ -486,44 +510,48 @@
       "verifiedAt": "2026-12-26"
     },
     {
-      "id": "antom",
-      "name": "Antom (蚂蚁国际)",
-      "leg": "checkout",
-      "mor": false,
-      "licenseKeys": false,
-      "paypalSubscriptions": false,
       "charging": [
         "subscription",
         "one-time",
         "usage"
       ],
+      "feeFixedStatus": "unverified",
+      "feeFixedUSD": null,
+      "feeNote": "Global acquiring gateway incl. Alipay+ wallet network: 300+ payment methods, 200+ markets, 100+ currencies (antom.com). Not a merchant of record. No public pricing, quoted per merchant — unverified.",
+      "feePercent": null,
+      "id": "antom",
+      "leg": "checkout",
+      "lemonMigration": "not-applicable",
+      "licenseKeys": false,
+      "mor": false,
+      "name": "Antom (蚂蚁国际)",
+      "paypalSubscriptions": false,
       "productTypes": [
         "saas",
         "digital",
         "app",
         "game"
       ],
-      "feePercent": null,
-      "feeFixedUSD": null,
-      "feeNote": "Global acquiring gateway incl. Alipay+ wallet network: 300+ payment methods, 200+ markets, 100+ currencies (antom.com). Not a merchant of record. No public pricing, quoted per merchant — unverified.",
-      "lemonMigration": null,
       "sellerCountries": {
-        "mode": "acquiring-entity-regions",
+        "knownExcluded": [],
         "knownIncluded": [
           "SG",
           "HK",
           "US",
           "GB",
           "JP",
-          "MY"
+          "MY",
+          "CN"
         ],
-        "knownExcluded": [],
-        "note": "Merchant eligibility by acquiring entity region per official docs; mainland entity scope limited (e.g. Alipay), re-verify."
+        "mode": "acquiring-entity-regions",
+        "note": "Mainland China entities can open an Antom Business Account (official ABA overview, checked 2026-12-28), but acquiring eligibility is per payment method and merchant entity location: e.g. Alipay wallet includes CN, WeChat Pay only SG/HK/MY/JP entities, UnionPay only HK/US/SG entities. Verify each method before applying."
       },
       "sources": [
-        "https://www.antom.com"
+        "https://www.antom.com",
+        "https://docs.antom.com/ac/aba/aba_overview",
+        "https://docs.antom.com/payment_methods"
       ],
-      "verifiedAt": "2026-12-26"
+      "verifiedAt": "2026-12-28"
     }
   ]
 }
